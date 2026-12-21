@@ -4,10 +4,10 @@
 
 ## 雙語與公開文件
 
-- 對外說明以繁體中文為主；新增或修改 Markdown、Changelog 時必須同步更新對應英文版。
+- 對外文件需同時提供繁體中文與英文對應版本；新增或修改 Markdown、Changelog 時必須同步更新。
 - `README.md` 為繁中版，`README.en.md` 為英文版；`docs/` 內採相同命名方式。
 - `HANDOFF.md`、`reports/`、`data/OBSERVATIONS.md` 是本機開發資料，不提交公開 repo。
-- 其他專案只在 README 的差異與引用範圍表列出；資料來源與致謝不重複堆放外部專案連結。
+- 外部自動化專案集中列於 README 的相關專案說明；遊戲資料來源則在資料來源與致謝具名感謝並標示用途。
 
 ## 工作狀態標記
 

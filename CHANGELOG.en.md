@@ -10,7 +10,7 @@ This file records public feature, documentation and usage changes. The format fo
 
 - Eight-card hand, score/target and play/discard counter recognition for Red Vine duels.
 - Read-only play/discard overlay advice for deterministic hands and verified rules.
-- Complete desk-side catalog, unknown-title OCR and conservative purchase advice.
+- Complete desk-side informant/lager catalog, unknown-name OCR and conservative purchase advice.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 
