@@ -1,0 +1,170 @@
+{
+  "tag": "zh-Hant",
+  "glyph_hw": [
+    32,
+    44
+  ],
+  "rank_glyph": {
+    "A": [
+      "rank/r_A_0.png",
+      "rank/r_A_1.png",
+      "rank/r_A_2.png"
+    ],
+    "2": [
+      "rank/r_2_0.png"
+    ],
+    "3": [
+      "rank/r_3_0.png",
+      "rank/r_3_1.png"
+    ],
+    "4": [
+      "rank/r_4_0.png",
+      "rank/r_4_1.png"
+    ],
+    "5": [
+      "rank/r_5_0.png",
+      "rank/r_5_1.png"
+    ],
+    "6": [
+      "rank/r_6_0.png",
+      "rank/r_6_1.png",
+      "rank/r_6_2.png"
+    ],
+    "7": [
+      "rank/r_7_0.png",
+      "rank/r_7_1.png",
+      "rank/r_7_2.png"
+    ],
+    "8": [
+      "rank/r_8_0.png",
+      "rank/r_8_1.png"
+    ],
+    "9": [
+      "rank/r_9_0.png",
+      "rank/r_9_1.png",
+      "rank/r_9_2.png"
+    ],
+    "T": [
+      "rank/r_T_0.png",
+      "rank/r_T_1.png",
+      "rank/r_T_2.png"
+    ],
+    "J": [
+      "rank/r_J_0.png",
+      "rank/r_J_1.png"
+    ],
+    "Q": [
+      "rank/r_Q_0.png",
+      "rank/r_Q_1.png"
+    ],
+    "K": [
+      "rank/r_K_0.png",
+      "rank/r_K_1.png",
+      "rank/r_K_2.png"
+    ]
+  },
+  "rank_glyph_note": "values are lists of exemplar PNGs (spec 8.1 shows one per rank)",
+  "digit_glyph": {
+    "0": [
+      "digit/d_0_0.png"
+    ],
+    "1": [
+      "digit/d_1_0.png"
+    ],
+    "2": [
+      "digit/d_2_0.png"
+    ],
+    "3": [
+      "digit/d_3_0.png"
+    ],
+    "4": [
+      "digit/d_4_0.png"
+    ],
+    "5": [
+      "digit/d_5_0.png"
+    ],
+    "6": [
+      "digit/d_6_0.png"
+    ],
+    "7": [
+      "digit/d_7_0.png"
+    ],
+    "8": [
+      "digit/d_8_0.png"
+    ],
+    "9": [
+      "digit/d_9_0.png"
+    ]
+  },
+  "digit_glyph_note": "central chuanwen/credibility panel digits; fixed-cell normalized exemplars",
+  "hud_digit_glyph": {
+    "0": [
+      "hud_digit/d_0_0.png",
+      "hud_digit/d_0_1.png",
+      "hud_digit/d_0_2.png",
+      "hud_digit/d_0_3.png",
+      "hud_digit/d_0_4.png"
+    ],
+    "1": [
+      "hud_digit/d_1_0.png",
+      "hud_digit/d_1_1.png"
+    ],
+    "2": [
+      "hud_digit/d_2_0.png",
+      "hud_digit/d_2_1.png",
+      "hud_digit/d_2_2.png",
+      "hud_digit/d_2_3.png"
+    ],
+    "3": [
+      "hud_digit/d_3_0.png"
+    ],
+    "4": [
+      "hud_digit/d_4_0.png",
+      "hud_digit/d_4_1.png"
+    ],
+    "5": [
+      "hud_digit/d_5_0.png",
+      "hud_digit/d_5_1.png",
+      "hud_digit/d_5_2.png",
+      "hud_digit/d_5_3.png"
+    ],
+    "6": [
+      "hud_digit/d_6_0.png",
+      "hud_digit/d_6_1.png"
+    ],
+    "7": [
+      "hud_digit/d_7_0.png"
+    ],
+    "8": [
+      "hud_digit/d_8_0.png",
+      "hud_digit/d_8_1.png"
+    ],
+    "9": [
+      "hud_digit/d_9_0.png"
+    ]
+  },
+  "hud_digit_glyph_note": "right-anchored duel scores; tight-cell normalized exemplars",
+  "counter_digit_glyph": {
+    "0": [
+      "counter_digit/d_0_0.png"
+    ],
+    "1": [
+      "counter_digit/d_1_0.png"
+    ],
+    "2": [
+      "counter_digit/d_2_0.png"
+    ],
+    "3": [
+      "counter_digit/d_3_0.png"
+    ],
+    "4": [
+      "counter_digit/d_4_0.png"
+    ],
+    "5": [],
+    "6": [],
+    "7": [],
+    "8": [],
+    "9": []
+  },
+  "counter_digit_glyph_note": "central play/discard counters; adaptive-polarity exemplars"
+}

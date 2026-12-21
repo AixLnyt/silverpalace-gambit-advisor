@@ -1,0 +1,17 @@
+{
+  "shop_titles": {
+    "二進之冠": [
+      "shop/title_0.png"
+    ],
+    "奇巧之冠": [
+      "shop/title_1.png"
+    ],
+    "五月拉格": [
+      "shop/title_2.png"
+    ],
+    "溢流": [
+      "shop/title_3.png"
+    ]
+  },
+  "shop_marker": "shop/marker.png"
+}

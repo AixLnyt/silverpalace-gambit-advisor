@@ -1,0 +1,13 @@
+hand_type,played,scored,level,informants,plays_left,discards_left,held,raw_chuanwen,raw_credibility,raw_screen_score,flag,evidence
+HIGH,1_3,1_3,1,,4,4,7,21,1,21,pips_add_to_chuanwen,score-single-A-3
+HIGH,2_1,2_1,1,,3,4,7,12,1,12,pips_add_to_chuanwen,score-baseline-2-9-K
+HIGH,6_0,6_0,1,,2,4,7,16,1,16,pips_add_to_chuanwen,score-baseline-2-9-K
+HIGH,6_2,6_2,1,,3,4,7,16,1,16,pips_add_to_chuanwen,score-single-9-real
+HIGH,7_2,7_2,1,,2,4,7,17,1,17,pips_add_to_chuanwen,score-single-7
+HIGH,13_1,13_1,1,,1,4,7,20,1,20,court_pip,score-baseline-2-9-K
+PAIR,8_0|8_1,8_0|8_1,1,,4,4,6,46,2,92,pips_add_to_chuanwen,score-pair-8
+TWO_PAIR,9_2|9_0|7_0|7_1,9_2|9_0|7_0|7_1,1,,4,4,4,72,2,144,pips_add_to_chuanwen,score-two-pair-J-8
+PAIR,11_2|11_0,11_2|11_0,1,,3,4,6,50,2,100,court_pip,score-pair-J-round3
+PAIR,13_2|13_1,13_2|13_1,1,,2,4,6,50,2,100,court_pip,score-pair-K-round3
+TWO_PAIR,12_0|12_1|5_2|5_1,12_0|12_1|5_2|5_1,2,,3,3,4,,4,360,hand_level,live_natural_rounds#280-297
+

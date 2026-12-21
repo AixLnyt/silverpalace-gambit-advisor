@@ -1,0 +1,78 @@
+{
+  "version": 2,
+  "suits": {
+    "0": "rose",
+    "1": "feather",
+    "2": "snow",
+    "3": "moon"
+  },
+  "provenance": "Read from native-resolution crops of each frame (left-to-right, top-left corner + centre art). All 11 glyph names confirmed on 2026-12-20 by text-rendered native template review; no contact-sheet image ingestion required. Cross-checked automatically by top-left glyph vs rotated bottom-right glyph and label-free clustering.",
+  "hands": {
+    "hand_A_selected.png": {
+      "cards": [
+        "1_3",
+        "1_0",
+        "1_1",
+        "13_0",
+        "10_0",
+        "6_0",
+        "4_2",
+        "2_0"
+      ],
+      "selected_indices": [],
+      "note": "filename is misleading: no card is raised or tinted in this frame"
+    },
+    "hand_AJK109864.png": {
+      "cards": [
+        "1_1",
+        "13_2",
+        "11_0",
+        "10_1",
+        "9_0",
+        "8_2",
+        "6_3",
+        "4_1"
+      ],
+      "selected_indices": []
+    },
+    "hand_299KQ677.jpg": {
+      "cards": [
+        "9_2",
+        "9_1",
+        "7_0",
+        "7_2",
+        "6_3",
+        "6_2",
+        "5_2",
+        "4_1"
+      ],
+      "selected_indices": [],
+      "note": "filename is misleading: this frame has no 2, K or Q"
+    },
+    "hand_AKKJ10984.jpg": {
+      "cards": [
+        "1_1",
+        "13_0",
+        "13_1",
+        "11_0",
+        "10_1",
+        "9_0",
+        "8_2",
+        "4_1"
+      ],
+      "selected_indices": []
+    }
+  },
+  "selection_frames": {
+    "two_pair_base40.jpg": {
+      "same_hand_as": "hand_299KQ677.jpg",
+      "selected_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "note": "Only sample with raised cards: 4 of 8 selected (9,9,7,7). Selected cards are enlarged (~1.16x), lifted (~68 native px) and drawn over neighbours; their rotated bottom-right corner is hidden."
+    }
+  }
+}

@@ -1,0 +1,146 @@
+from dataclasses import replace
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from app.tutorial import shop_presentation
+from brain.shop import advise_shop
+from core.capture import Frame
+from core.normalize import Normalizer
+from core.vision.hud import HUDDigitLibrary
+from core.vision.shop import ShopLibrary, offer_box, read_shop
+from core.vision.shop_ocr import match_shop_title
+
+ROOT = Path(__file__).resolve().parents[1]
+LANG = ROOT / "lang" / "zh-Hant"
+FIXTURE = ROOT / "tests" / "fixtures" / "vision" / "shop_first.jpg"
+
+
+def load_fixture(path=FIXTURE):
+    image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    return Normalizer().observe(Frame(image)).canvas
+
+
+def read(canvas):
+    return read_shop(canvas, ShopLibrary.load(LANG), HUDDigitLibrary.load(LANG))
+
+
+def test_live_shop_reads_all_offers_prices_money_and_empty_informant_slots():
+    reading = read(load_fixture())
+    assert reading.is_shop
+    assert [offer.name for offer in reading.offers] == ["二進之冠", "奇巧之冠", "五月拉格", "溢流"]
+    assert [offer.cost for offer in reading.offers] == [4, 4, 3, 4]
+    assert (reading.money, reading.informants_used, reading.informant_slots) == (57, 0, 5)
+    decision = advise_shop(reading)
+    assert (decision.status, decision.kind, decision.index, decision.name) == (
+        "ok", "buy", 0, "二進之冠")
+    state = shop_presentation(decision)
+    assert state.visible and state.highlights[0].role == "play"
+    assert state.highlights[0].label == "買 1"
+    assert "二進之冠" in state.text
+
+
+def test_non_shop_and_occluded_titles_fail_closed():
+    hand = load_fixture(ROOT / "tests" / "fixtures" / "vision" / "full_score_pair6.jpg")
+    assert not read(hand).is_shop
+    assert not read(np.zeros((1080, 2580, 3), np.uint8)).is_shop
+    canvas = load_fixture()
+    from core.vision.shop import title_roi
+    for slot in range(4):
+        x0, y0, x1, y1 = title_roi(canvas, slot)
+        canvas[y0:y1, x0:x1] = 0
+    reading = read(canvas)
+    assert reading.is_shop  # The independent shop header is still visible.
+    assert [offer.name for offer in reading.offers] == [None] * 4
+    assert advise_shop(reading).status == "no_recommendation"
+
+
+def test_unknown_titles_can_use_catalog_constrained_ocr():
+    canvas = load_fixture()
+    from core.vision.shop import title_roi
+    for slot in range(4):
+        x0, y0, x1, y1 = title_roi(canvas, slot)
+        canvas[y0:y1, x0:x1] = 0
+
+    class FakeOCR:
+        def __init__(self):
+            self.names = iter(("二進之冠", "奇巧之冠", "五月拉格", "溢流"))
+
+        def read(self, image):
+            return next(self.names)
+
+    reading = read_shop(canvas, ShopLibrary.load(LANG), HUDDigitLibrary.load(LANG),
+                        ocr=FakeOCR())
+    assert [offer.name for offer in reading.offers] == ["二進之冠", "奇巧之冠", "五月拉格", "溢流"]
+
+
+def test_catalog_has_all_effect_records_and_ocr_repairs_only_unique_near_matches():
+    import json
+    catalog = json.loads((LANG / "shop_catalog.json").read_text(encoding="utf-8"))
+    items = catalog["items"]
+    assert len(items) == 99
+    assert sum(item["kind"] == "informant" for item in items) == 72
+    assert sum(item["kind"] == "seal" for item in items) == 18
+    assert sum(item["kind"] == "lager" for item in items) == 9
+    names = {item["name"] for item in items}
+    assert match_shop_title("灌流", names) == "溢流"
+    assert match_shop_title("五月拉格", names) == "五月拉格"
+    assert match_shop_title("完全無關的文字", names) is None
+    assert match_shop_title("某變", names) is None  # Ambiguous one-edit matches fail closed.
+    duality = next(item for item in items if item["name"] == "二進之冠")
+    assert duality["Param"] == ["2", "15"]
+
+
+def test_jpeg_degradation_still_reads_the_live_shop():
+    image = cv2.imread(str(FIXTURE), cv2.IMREAD_COLOR)
+    ok, encoded = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 25])
+    assert ok
+    degraded = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
+    canvas = Normalizer().observe(Frame(degraded)).canvas
+    reading = read(canvas)
+    assert [offer.name for offer in reading.offers] == ["二進之冠", "奇巧之冠", "五月拉格", "溢流"]
+    assert advise_shop(reading).index == 0
+
+
+def test_shop_policy_blocks_missing_context_duplicates_and_unaffordable_offers():
+    reading = read(load_fixture())
+    assert advise_shop(replace(reading, money=None)).status == "blocked_context"
+    assert advise_shop(replace(reading, informants_used=1)).status == "no_recommendation"
+    assert advise_shop(replace(reading, informants_used=5)).status == "no_recommendation"
+    assert advise_shop(replace(reading, money=3)).status == "no_recommendation"
+    offers = tuple(replace(offer, name="其他商品") for offer in reading.offers)
+    assert advise_shop(replace(reading, offers=offers)).status == "no_recommendation"
+
+
+@pytest.mark.parametrize("name", [
+    "雙射之冠", "節儉", "加冕", "苦修", "同盟", "窮途之冠", "孿生之冠",
+    "最後一戰", "飽和集", "同謀", "輻射", "親與愛", "特權", "上流階層",
+    "儲君之冠", "順與從", "雙子之冠", "默契之冠", "琥珀拉格", "雙料拉格",
+])
+def test_reviewed_catalog_offers_are_purchasable_into_empty_inventory(name):
+    reading = read(load_fixture())
+    offers = (replace(reading.offers[0], name=name), *reading.offers[1:])
+    decision = advise_shop(replace(reading, offers=offers))
+    assert (decision.status, decision.kind, decision.index, decision.name) == (
+        "ok", "buy", 0, name)
+
+
+def test_shop_policy_uses_reviewed_priority_and_low_priority_reserve():
+    reading = read(load_fixture())
+    offers = tuple(replace(offer, name=name) for offer, name in zip(
+        reading.offers, ("儲君之冠", "雙射之冠", "二進之冠", "其他商品")))
+    prioritized = replace(reading, offers=offers)
+    assert advise_shop(prioritized).index == 1
+
+    cheap = tuple(replace(offer, name="儲君之冠", cost=5)
+                  for offer in reading.offers[:1]) + reading.offers[1:]
+    assert advise_shop(replace(reading, offers=cheap, money=9)).status == "no_recommendation"
+    assert advise_shop(replace(reading, offers=cheap, money=10)).index == 0
+
+
+def test_offer_boxes_follow_the_normalized_canvas_centre():
+    canvas = np.zeros((1080, 1920, 3), np.uint8)
+    assert offer_box(canvas, 0) == (422, 280, 948, 495)
+    assert offer_box(canvas, 3) == (974, 508, 1500, 720)

@@ -1,0 +1,45 @@
+from brain.advisor import advise
+from brain.live_policy import TurnContext
+from brain.rules import load_rules
+from brain.score import Card
+
+
+def cards(*specs):
+    return [Card(rank, suit) for rank, suit in specs]
+
+
+def context(**overrides):
+    values = dict(target=150, total=0, plays_left=2, discards_left=1)
+    values.update(overrides)
+    return TurnContext(**values)
+
+
+def test_basic_pair_is_recommended_before_all_rare_variants_are_verified():
+    result = advise(cards((5, 0), (5, 1), (6, 2)), load_rules(), context())
+    assert result.status == "ok"
+    assert result.kind == "play" and result.indices == (0, 1)
+    assert result.score == 80 and result.hand_type == "PAIR"
+    assert "一對" not in result.explanation  # internal enum remains available to the UI
+    assert "80" in result.explanation
+
+
+def test_rule_dependent_wheel_play_does_not_become_a_tutorial_recommendation():
+    hand = cards((1, 0), (2, 1), (3, 2), (4, 3), (5, 0))
+    result = advise(hand, load_rules(), context())
+    assert result.status == "blocked_data"
+    assert result.kind == "none" and result.indices == ()
+
+
+def test_invariant_best_play_uses_the_same_discard_threshold_as_live():
+    hand = cards((5, 0), (5, 1), (6, 2), (7, 3), (8, 0))
+    result = advise(hand, load_rules(), context(target=1000))
+    assert result.status == "ok" and result.kind == "discard"
+    assert result.indices == (2, 3, 4)
+    assert result.core_indices == (0, 1)
+    assert result.hand_type == "PAIR"
+
+
+def test_invalid_context_and_empty_hand_fail_closed():
+    hand = cards((5, 0), (5, 1))
+    assert advise(hand, load_rules(), context(plays_left=0)).status == "invalid_context"
+    assert advise([], load_rules(), context()).status == "no_action"

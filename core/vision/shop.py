@@ -1,0 +1,204 @@
+"""Fixed-position desk-side offer recognition; unknown text fails closed."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+import cv2
+import numpy as np
+
+from core.vision.hud import HUDDigitLibrary, _normalize_ink
+
+TITLE_W, TITLE_H = 220, 36
+MARKER_ROI = (480, 145, 650, 190)
+MARKER_W, MARKER_H = MARKER_ROI[2] - MARKER_ROI[0], MARKER_ROI[3] - MARKER_ROI[1]
+TITLE_Y = (292, 514)
+TITLE_X_OFFSETS = (-360, 178)
+OFFER_Y = ((280, 495), (508, 720))
+OFFER_X_OFFSETS = ((-538, -12), (14, 540))
+
+
+def title_roi(canvas: np.ndarray, slot: int) -> tuple[int, int, int, int]:
+    cx = canvas.shape[1] // 2
+    row, col = divmod(slot, 2)
+    x0 = cx + TITLE_X_OFFSETS[col]
+    y0 = TITLE_Y[row]
+    return x0, y0, x0 + TITLE_W, y0 + TITLE_H
+
+
+def offer_box(canvas: np.ndarray, slot: int) -> tuple[int, int, int, int]:
+    if not 0 <= slot < 4:
+        raise ValueError("shop slot must be between 0 and 3")
+    cx = canvas.shape[1] // 2
+    row, col = divmod(slot, 2)
+    dx0, dx1 = OFFER_X_OFFSETS[col]
+    y0, y1 = OFFER_Y[row]
+    return cx + dx0, y0, cx + dx1, y1
+
+
+def _ncc(a: np.ndarray, b: np.ndarray, shift: int = 2) -> float:
+    if a.shape != b.shape or min(a.shape) <= 2 * shift:
+        return 0.0
+    padded = cv2.copyMakeBorder(a, shift, shift, shift, shift,
+                                cv2.BORDER_CONSTANT, value=0)
+    tpl = b[shift:-shift, shift:-shift]
+    return float(cv2.matchTemplate(padded, tpl, cv2.TM_CCOEFF_NORMED).max())
+
+
+class ShopLibrary:
+    def __init__(self):
+        self.titles: dict[str, list[np.ndarray]] = {}
+        self.catalog_names: set[str] = set()
+        self.marker: Optional[np.ndarray] = None
+
+    def add_title(self, name: str, image: np.ndarray):
+        if image.shape != (TITLE_H, TITLE_W):
+            raise ValueError("wrong shop title template shape")
+        self.titles.setdefault(name, []).append(image.astype(np.float32))
+
+    def classify_title(self, image: np.ndarray, *, min_score=0.82,
+                       min_margin=0.08) -> tuple[Optional[str], float, float]:
+        scores = []
+        for name, examples in self.titles.items():
+            if examples:
+                scores.append((max(_ncc(image, ex) for ex in examples), name))
+        if not scores:
+            return None, 0.0, 0.0
+        scores.sort(reverse=True)
+        best, second = scores[0][0], scores[1][0] if len(scores) > 1 else 0.0
+        name = scores[0][1] if best >= min_score and best - second >= min_margin else None
+        return name, best, best - second
+
+    def is_shop_marker(self, canvas: np.ndarray) -> bool:
+        if self.marker is None or canvas.ndim != 3:
+            return False
+        x0, y0, x1, y1 = MARKER_ROI
+        if canvas.shape[0] < y1 or canvas.shape[1] < x1:
+            return False
+        crop = cv2.cvtColor(canvas[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY)
+        gray = crop.astype(np.float32) / 255.0
+        return _ncc(gray, self.marker) >= 0.72
+
+    @classmethod
+    def load(cls, root: Path) -> "ShopLibrary":
+        root = Path(root)
+        manifest = json.loads((root / "shop.json").read_text(encoding="utf-8"))
+        lib = cls()
+        catalog_path = root / "shop_catalog.json"
+        if catalog_path.exists():
+            catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+            lib.catalog_names = {item["name"] for item in catalog.get("items", [])}
+        marker_file = manifest.get("shop_marker")
+        if marker_file:
+            marker = cv2.imread(str(root / marker_file), cv2.IMREAD_GRAYSCALE)
+            if marker is None or marker.shape != (MARKER_H, MARKER_W):
+                raise ValueError("missing or invalid shop marker template")
+            lib.marker = marker.astype(np.float32) / 255.0
+        for name, files in manifest.get("shop_titles", {}).items():
+            for filename in files:
+                image = cv2.imread(str(root / filename), cv2.IMREAD_GRAYSCALE)
+                if image is None:
+                    raise ValueError(f"missing shop title template {filename}")
+                lib.add_title(name, image.astype(np.float32) / 255.0)
+        return lib
+
+
+def _bright_ink(region: np.ndarray) -> Optional[np.ndarray]:
+    gray = cv2.cvtColor(region, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    background = float(np.median(gray))
+    high = float(np.percentile(gray, 99))
+    if high - background < 45:
+        return None
+    return np.clip((gray - background) / (high - background), 0, 1)
+
+
+def _read_digits(region: np.ndarray, lib: HUDDigitLibrary, *, x_min=0,
+                 x_max=None, min_h=10, max_h=22) -> Optional[int]:
+    ink = _bright_ink(region)
+    if ink is None:
+        return None
+    x_max = region.shape[1] if x_max is None else min(x_max, region.shape[1])
+    mask = np.uint8(ink > 0.18)
+    count, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    digits = []
+    for i in range(1, count):
+        x, y, w, h, area = (int(v) for v in stats[i])
+        if x < x_min or x + w > x_max or not min_h <= h <= max_h or w < 4 or area < 10:
+            continue
+        glyph = _normalize_ink(ink[max(0, y - 1):y + h + 1,
+                                   max(0, x - 1):x + w + 1])
+        if glyph is None:
+            return None
+        result = lib.classify(glyph)
+        if result.best is None or result.score < 0.78 or result.margin < 0.04:
+            return None
+        digits.append((x, result.best))
+    if not digits:
+        return None
+    return int("".join(str(d) for _, d in sorted(digits)))
+
+
+@dataclass(frozen=True)
+class ShopOffer:
+    slot: int
+    name: Optional[str]
+    cost: Optional[int]
+
+
+@dataclass(frozen=True)
+class ShopReading:
+    status: str                       # "ok" | "no_shop"
+    offers: tuple[ShopOffer, ...]
+    money: Optional[int]
+    informants_used: Optional[int]
+    informant_slots: Optional[int]
+
+    @property
+    def is_shop(self):
+        return self.status == "ok"
+
+
+def read_shop(canvas: np.ndarray, titles: ShopLibrary, digits: HUDDigitLibrary,
+              *, min_score=0.82, min_margin=0.08, ocr=None) -> ShopReading:
+    if canvas.ndim != 3 or canvas.shape[0] < 720:
+        return ShopReading("no_shop", (), None, None, None)
+    names = []
+    title_crops = []
+    for slot in range(4):
+        x0, y0, x1, y1 = title_roi(canvas, slot)
+        if x0 < 0 or x1 > canvas.shape[1]:
+            return ShopReading("no_shop", (), None, None, None)
+        crop = canvas[y0:y1, x0:x1]
+        title_crops.append(crop)
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+        name, _, _ = titles.classify_title(gray, min_score=min_score,
+                                           min_margin=min_margin)
+        names.append(name)
+    marker_found = titles.is_shop_marker(canvas)
+    if not any(names) and not marker_found:
+        return ShopReading("no_shop", (), None, None, None)
+    if ocr is not None:
+        for slot, name in enumerate(names):
+            if name is None:
+                names[slot] = ocr.read(title_crops[slot])
+
+    cx = canvas.shape[1] // 2
+    money = _read_digits(canvas[45:90, 340:420], digits)
+    count_region = canvas[215:250, cx - 680:cx - 580]
+    used = _read_digits(count_region, digits, x_min=50, x_max=70)
+    slots = _read_digits(count_region, digits, x_min=76, x_max=98)
+    offers = []
+    for slot, name in enumerate(names):
+        cost = None
+        if name is not None:
+            x0, y0, x1, y1 = offer_box(canvas, slot)
+            offer = canvas[y0:y1, x0:x1]
+            h, w = offer.shape[:2]
+            price = offer[int(h * .78):h, int(w * .70):int(w * .93)]
+            cost = _read_digits(price, digits, x_min=20, x_max=60,
+                                min_h=12, max_h=18)
+        offers.append(ShopOffer(slot, name, cost))
+    return ShopReading("ok", tuple(offers), money, used, slots)
+

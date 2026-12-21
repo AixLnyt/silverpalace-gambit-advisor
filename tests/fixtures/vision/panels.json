@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "geometry": "400x80 normalized-canvas crop at center x +/- 200, y 90..170",
+  "samples": {
+    "train_30": {"left": "30", "right": "2", "split": "train", "evidence": "score-pair-8/frame_01150_27.563.jpg"},
+    "train_49": {"left": "49", "right": "2", "split": "train", "evidence": "score-two-pair-J-8/frame_01615_44.516.jpg"},
+    "train_58": {"left": "58", "right": "2", "split": "train", "evidence": "score-two-pair-J-8/frame_01620_44.672.jpg"},
+    "train_72": {"left": "72", "right": "2", "split": "train", "evidence": "score-two-pair-J-8/frame_01640_45.297.jpg"},
+    "train_21": {"left": "21", "right": "1", "split": "train", "evidence": "score-single-A-3/frame_01425_42.625.jpg"},
+    "train_46": {"left": "46", "right": "2", "split": "train", "evidence": "score-pair-8/frame_01200_28.797.jpg"},
+    "test_40_preview": {"left": "40", "right": "2", "split": "test", "evidence": "two_pair_base40.jpg"},
+    "test_38": {"left": "38", "right": "2", "split": "test", "evidence": "score-pair-8/frame_01180_28.344.jpg"},
+    "test_65": {"left": "65", "right": "2", "split": "test", "evidence": "score-two-pair-J-8/frame_01630_44.969.jpg"},
+    "test_16": {"left": "16", "right": "1", "split": "test", "evidence": "score-single-9-real/frame_01510_40.703.jpg"},
+    "test_17": {"left": "17", "right": "1", "split": "test", "evidence": "score-single-7/frame_00750_22.406.jpg"},
+    "test_10": {"left": "10", "right": "1", "split": "test", "evidence": "score-single-9-real/frame_01490_40.141.jpg"},
+    "test_40_recording": {"left": "40", "right": "2", "split": "test", "evidence": "score-two-pair-J-8/frame_01540_42.187.jpg"},
+    "test_idle": {"left": null, "right": null, "split": "idle", "evidence": "score-pair-8/frame_01362_32.485.jpg"}
+  }
+}

@@ -1,0 +1,82 @@
+"""Conservative desk-side service recommendations.
+
+Weights come from the reviewed external candidate model and are limited to
+informants whose current Lua effects were also checked. They guide only the
+first purchase into a confirmed empty inventory; held-informant scoring remains
+a separate integration gate.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+from core.vision.shop import ShopReading
+
+SHOP_WEIGHTS = {
+    "雙射之冠": 16,
+    "節儉": 14,
+    "二進之冠": 13,
+    "加冕": 13,
+    "苦修": 13,
+    "同盟": 12,
+    "窮途之冠": 12,
+    "孿生之冠": 11,
+    "最後一戰": 10,
+    "飽和集": 10,
+    "同謀": 10,
+    "輻射": 9,
+    "親與愛": 9,
+    "特權": 9,
+    "上流階層": 9,
+    "儲君之冠": 8,
+    "順與從": 8,
+    "雙子之冠": 8,
+    "默契之冠": 8,
+    # With no hand-history evidence, the reviewed lager filter defaults to
+    # pair and two-pair upgrades rather than the other seven hand types.
+    "琥珀拉格": 8,
+    "雙料拉格": 8,
+}
+MIN_WEIGHT = 8
+LOW_PRIORITY_RESERVE = 5
+
+
+@dataclass(frozen=True)
+class ShopDecision:
+    status: str
+    kind: str
+    index: Optional[int]
+    name: Optional[str]
+    cost: Optional[int]
+    explanation: str
+
+
+def advise_shop(reading: ShopReading) -> ShopDecision:
+    if not reading.is_shop:
+        return ShopDecision("no_shop", "none", None, None, None, "")
+    if (reading.money is None or reading.informants_used is None
+            or reading.informant_slots is None):
+        return ShopDecision("blocked_context", "none", None, None, None,
+                            "桌邊服務｜金額或知情者欄位尚未確認")
+    candidates = []
+    for offer in reading.offers:
+        weight = SHOP_WEIGHTS.get(offer.name or "", 0)
+        if weight < MIN_WEIGHT or offer.cost is None:
+            continue
+        # Inventory names are not recognized yet. Until then, recommend an
+        # informant only into a confirmed empty inventory, never a duplicate.
+        if reading.informants_used != 0:
+            continue
+        if reading.informants_used >= reading.informant_slots:
+            continue
+        if not 1 <= offer.cost <= reading.money:
+            continue
+        if weight < 10 and reading.money - offer.cost < LOW_PRIORITY_RESERVE:
+            continue
+        candidates.append((weight, offer))
+    if not candidates:
+        return ShopDecision("no_recommendation", "none", None, None, None,
+                            "桌邊服務｜目前無建議購買項目")
+    _, offer = max(candidates, key=lambda item: (item[0], -item[1].slot))
+    return ShopDecision("ok", "buy", offer.slot, offer.name, offer.cost,
+                        f"桌邊服務｜建議購買：{offer.name}（{offer.cost} 線索）")

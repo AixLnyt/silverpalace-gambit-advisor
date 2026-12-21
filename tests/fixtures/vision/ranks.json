@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "file": "rank_3_train.png",
+      "rank": 3,
+      "suit": 0,
+      "role": "train",
+      "source": "probe_out/score-pair-6/frame_00000_0.750.jpg",
+      "index": 5
+    },
+    {
+      "file": "rank_3_holdout.png",
+      "rank": 3,
+      "suit": 0,
+      "role": "holdout",
+      "source": "probe_out/score-single-7/frame_01551_44.984.jpg",
+      "index": 5
+    },
+    {
+      "file": "rank_Q_train.png",
+      "rank": 12,
+      "suit": 0,
+      "role": "train",
+      "source": "probe_out/score-pair-6/frame_00000_0.750.jpg",
+      "index": 1
+    },
+    {
+      "file": "rank_Q_holdout.png",
+      "rank": 12,
+      "suit": 0,
+      "role": "holdout",
+      "source": "probe_out/score-single-7/frame_00000_0.718.jpg",
+      "index": 1
+    }
+  ]
+}
