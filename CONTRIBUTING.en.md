@@ -4,10 +4,10 @@
 
 ## Bilingual and public documentation
 
-- Public documentation is Traditional Chinese first. Every Markdown or changelog addition/change must update its English counterpart.
+- Public documents require corresponding Traditional Chinese and English versions. Every Markdown or changelog addition/change must update both.
 - `README.md` is Traditional Chinese and `README.en.md` is English; files under `docs/` follow the same convention.
 - `HANDOFF.md`, `reports/`, and `data/OBSERVATIONS.md` are local development material and must not be committed publicly.
-- Other projects belong only in the README differences/reference-scope table, not in a repeated list under data sources and acknowledgements.
+- External automation projects belong in the README related-project section. Credit game-data sources under data sources and acknowledgements, with their specific use stated clearly.
 
 ## Work status labels
 

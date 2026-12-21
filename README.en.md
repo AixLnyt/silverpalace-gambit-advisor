@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <sub>Unofficial • read-only screen recognition • no automatic clicks • rules and item effects remain under validation</sub>
+  <sub>Unofficial • read-only screen recognition • no automatic clicks • rules and informant effects remain under validation</sub>
 </p>
 
 > [!WARNING]
@@ -38,7 +38,7 @@
 - [Usage](#usage)
 - [Project layout](#project-layout)
 - [Documentation](#documentation)
-- [Differences from other projects](#differences-from-other-projects)
+- [Related project](#related-project)
 - [Development and tests](#development-and-tests)
 - [Data sources and acknowledgements](#data-sources-and-acknowledgements)
 - [Disclaimer](#disclaimer)
@@ -52,11 +52,11 @@
 |---|---|---|
 | Card and duel recognition | Eight-card hand, current/target score, and play/discard counters | ✅ |
 | Play/discard advice | Green to play, red to discard, yellow for the scoring core to keep | 🚧 Deterministic hands and verified rules only |
-| Desk-side service | Four offers, prices, currency and informant capacity; catalog-constrained OCR for unknown titles | ✅ Fixed Traditional Chinese layout |
+| Desk-side service | Four informant/lager options, Secret Clue prices, current Secret Clue balance and informant capacity; catalog-constrained OCR for unknown names | ✅ Fixed Traditional Chinese layout |
 | Purchase advice | Conservative advice for 19 effect-reviewed informants and two default lagers | 🚧 Empty informant inventory only |
 | Fail-closed behavior | No card markers for incomplete recognition, ambiguous rules or held informants | ✅ |
 | Read-only overlay | Click-through, hidden outside the game, no mouse or keyboard input | ✅ |
-| Held-informant scoring | Requires persistent item recognition and run-state tracking | ❌ |
+| Held-informant scoring | Requires persistent informant recognition and run-state tracking | ❌ |
 | Automatic play/purchases | This is a teaching advisor, not an automation script | ❌ |
 
 ## Quick start
@@ -71,7 +71,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m tools.advisor
 ```
 
-Unknown shop titles can optionally use Tesseract `chi_tra` OCR. Without it, recognition fails closed and existing image templates continue to work.
+Unknown informant/lager names in desk-side service can optionally use Tesseract `chi_tra` OCR. Without it, recognition fails closed and existing image templates continue to work.
 
 ## Usage
 
@@ -80,7 +80,7 @@ Unknown shop titles can optionally use Tesseract `chi_tra` OCR. Without it, reco
 3. No marker means the observation is incomplete or the result depends on unverified rules; it does not mean an automatic action is pending.
 4. Press `Ctrl+C` to stop. The overlay hides when another window is active.
 
-The advisor compares every still-possible rule assignment and offers card advice only when the hand type, score and best action agree. After a purchase, card advice pauses for that process because held informants are not tracked yet; this avoids scores that ignore item effects.
+The advisor compares every still-possible rule assignment and offers card advice only when the hand type, score and best action agree. After a purchase, card advice pauses for that process because held informants are not tracked yet; this avoids scores that ignore informant effects.
 
 ## Project layout
 
@@ -89,7 +89,7 @@ The advisor compares every still-possible rule assignment and offers card advice
 ├── app/               Tk transparent overlay and desk-side runtime
 ├── brain/             Hands, scoring, rule enumeration and shop decisions
 ├── core/              Capture, normalization and card/HUD/shop vision
-├── lang/zh-Hant/      Image templates, rules and complete shop catalog
+├── lang/zh-Hant/      Image templates, rules and complete informant/lager catalog
 ├── tests/             Unit tests, recorded replays and visual fixtures
 ├── tools/             Advisor, calibration, template and catalog utilities
 ├── docs/              Bilingual public docs and project assets
@@ -105,13 +105,9 @@ The advisor compares every still-possible rule assignment and offers card advice
 | [Changelog](CHANGELOG.en.md) ([繁體中文](CHANGELOG.md)) | Public feature and documentation changes |
 | [Contributing and commits](CONTRIBUTING.en.md) ([繁體中文](CONTRIBUTING.md)) | Bilingual docs, status labels and commit format |
 
-## Differences from other projects
+## Related project
 
-| Project | Focus | Difference and reference scope |
-|---|---|---|
-| [Gloaming02/silverpalace-auto](https://github.com/Gloaming02/silverpalace-auto) | Automation and candidate strategy model | This project only shows advice; selected purchase weights were checked against commit `4adeadae` |
-| [alt3ri/SilverPalace_Data](https://github.com/alt3ri/SilverPalace_Data) | Game data and effect resources | This project adds live vision and conservative decisions; item data and Lua effects are pinned to commit `4d0e8c8915aa4e571c1daaea369494e05bf82687` |
-| **This project** | Read-only live teaching advisor | Players perform all actions; uncertain rules, items and states are never presented as supported |
+- [Gloaming02/silverpalace-auto](https://github.com/Gloaming02/silverpalace-auto) is Gloaming02's Red Vine automation project, with automatic play, discard, purchases, retries and strategy simulation. This project checked selected informant effects and purchase weights against pinned commit `4adeadae`; it does not use that project's automation flow.
 
 ## Development and tests
 
@@ -125,8 +121,7 @@ Current full result: **486 passed, 5 skipped, 2 xfailed**. The two xfails cover 
 ## Data sources and acknowledgements
 
 - Duel frames, scores and action results come from the author's own live observations and recorded replays.
-- Item names, prices and effects are checked only against the pinned game-data snapshot; external references are listed under “Differences from other projects.”
-- The project logo was provided by AixLnyt.
+- Thanks to [alt3ri/SilverPalace_Data](https://github.com/alt3ri/SilverPalace_Data) for its game data and effect resources. This project uses the pinned commit `4d0e8c8915aa4e571c1daaea369494e05bf82687` to check the names, Secret Clue prices and effects of informants and lagers in desk-side service.
 - Thanks to everyone who helps verify game rules, report recognition issues and improve the bilingual documentation.
 
 ## Disclaimer
