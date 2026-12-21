@@ -1,0 +1,39 @@
+{
+  "version": "0.4-unverified",
+  "informants": [
+    { "id": "blood_rose_crown", "name": "血薔之冠", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "scored_suit": 0 }, "add_cr_per_scored_suit_card": 3 }] },
+    { "id": "conspiracy", "name": "同謀", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": {}, "add_cr_per_informant": 3 }] },
+    { "id": "high_society", "name": "上流階層", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "scored_person": true }, "add_cw_per_scored_person": 30 }] },
+    { "id": "debut", "name": "首秀", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "scored_person": true }, "add_cr_per_scored_person": 6 }] },
+    { "id": "heir_crown", "name": "承繼之冠", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "hand_in": ["@straight"] }, "add_cw": 60 }] },
+    { "id": "kin_crown", "name": "血親之冠", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "hand_in": ["@flush"] }, "add_cw": 60 }] },
+    { "id": "crowd_crown", "name": "眾者之冠", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "hand_in": ["THREE"] }, "add_cr": 12 }] },
+    { "id": "twin_crown", "name": "雙子之冠", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "hand_in": ["@pairish"] }, "add_cr": 8 }] },
+    { "id": "discard_crown", "name": "棄子之冠", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": {}, "add_cw_per_unscored": 20 }] },
+    { "id": "thrift", "name": "節儉", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": {}, "add_cw_per_discard_left": 25 }] },
+    { "id": "stable_structure", "name": "穩定結構", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "unscored_eq": 2 }, "add_cr": 10 }] },
+    { "id": "last_stand", "name": "最後一戰", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": { "plays_left_eq": 1 }, "mul_cr": 3.0 }] },
+    { "id": "traitor", "name": "背叛者", "source": "bpl920118", "verified_in_game": false,
+      "effects": [
+        { "when": {}, "mul_cw": 2.0 },
+        { "when": { "hand_in": ["@pairish"], "variant": { "traitor_pair_mode": "stack" } },   "mul_cw": 0.5 },
+        { "when": { "hand_in": ["@pairish"], "variant": { "traitor_pair_mode": "replace" } }, "mul_cw": 0.25 }
+      ] },
+    { "id": "luck_crown", "name": "幸運之冠", "source": "bpl920118", "verified_in_game": false,
+      "effects": [{ "when": {}, "chance": { "p": 0.25, "add_cr": 3 } }] },
+    { "id": "higher_education", "name": "高等教育", "source": "bpl920118", "verified_in_game": false,
+      "effects": [] }
+  ]
+}

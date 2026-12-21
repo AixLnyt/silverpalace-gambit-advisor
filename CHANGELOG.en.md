@@ -1,0 +1,21 @@
+# Changelog
+
+[繁體中文](CHANGELOG.md) | **English**
+
+This file records public feature, documentation and usage changes. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with Semantic Versioning.
+
+## [Unreleased]
+
+### Added
+
+- Eight-card hand, score/target and play/discard counter recognition for Red Vine duels.
+- Read-only play/discard overlay advice for deterministic hands and verified rules.
+- Complete desk-side catalog, unknown-title OCR and conservative purchase advice.
+- Traditional Chinese and English README, status, contributing and changelog documents.
+- Project logo and MIT License.
+
+### Security
+
+- No mouse or keyboard input; the overlay hides automatically outside the game.
+- Card advice stops for incomplete recognition, ambiguous rules or held informants.
+- Internal handoffs, experiment reports, captures and logs are excluded from public releases.

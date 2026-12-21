@@ -1,0 +1,160 @@
+"""確定性計分器。無 rng、無 I/O。機率效果以期望值計。"""
+import math
+from collections import Counter
+from dataclasses import dataclass, field
+
+from brain import effects
+
+EPS = 1e-9
+# EPS 的方向必須與取整方向一致：落在邊界 ±EPS 內的值一律視為邊界本身。
+_ROUND = {"floor": lambda x: math.floor(x + EPS),
+          "ceil": lambda x: math.ceil(x - EPS),
+          "half_up": lambda x: math.floor(x + 0.5 + EPS)}
+
+
+@dataclass(frozen=True)
+class Card:
+    rank: int
+    suit: int
+
+
+@dataclass
+class Score:
+    chuanwen: float = 0.0
+    credibility: float = 0.0
+    final_mult: float = 1.0
+    round_mode: str = "floor"
+    notes: list = field(default_factory=list)
+
+    @property
+    def total(self) -> int:
+        raw = self.chuanwen * self.credibility * self.final_mult
+        return _ROUND[self.round_mode](raw)
+
+
+def pip(card: Card, rules: dict) -> int:
+    if card.rank == 1:
+        return rules["deck"]["ace_pip"]
+    if card.rank <= 10:
+        return card.rank
+    return rules["variants"]["court_pip"]
+
+
+def is_win(total: int, target: int, rules: dict) -> bool:
+    return total >= target if rules["variants"]["win_on_tie"] else total > target
+
+
+def score(played, scored, hand_type, level, informants, rules, *,
+          plays_left=None, discards_left=0, held=0, strict=False) -> Score:
+    limit = rules["limits"]["max_play_cards"]
+    if len(played) > limit:
+        raise ValueError("too many played cards")
+    if not set(scored) <= set(played):
+        raise ValueError("scored must be subset of played")
+
+    h = rules["hands"][hand_type]
+    lv = max(level - 1, 0)
+    out = Score(round_mode=rules["variants"]["round_mode"])
+    out.chuanwen += h["base"] + h["lvl_cw"] * lv
+    out.credibility += h["mult"] + h["lvl_cr"] * lv
+    if rules["variants"]["pips_add_to_chuanwen"]:
+        out.chuanwen += sum(pip(c, rules) for c in scored)
+
+    persons = [c for c in scored
+             if rules["deck"]["person_min"] <= c.rank <= rules["deck"]["person_max"]]
+    scored_suit_counts = Counter(c.suit for c in scored)
+    unscored = (held if rules["variants"]["unscored_scope"] == "held"
+                else len(played) - len(scored))
+    ctx = {
+        "hand_type": hand_type,
+        "scored_suits": {c.suit for c in scored},
+        "scored_suit_counts": scored_suit_counts,
+        "scored_persons": len(persons),
+        "unscored": unscored,
+        "plays_left": plays_left,
+        "discards_left": discards_left,
+        "variants": rules["variants"],
+    }
+
+    acc = {"add_cw": 0.0, "add_cr": 0.0, "mul_cw": 1.0, "mul_cr": 1.0,
+           "mul_total": 1.0, "chuanwen": out.chuanwen,
+           "credibility": out.credibility, "notes": []}
+    effects.apply(informants, ctx, acc, order=rules["variants"]["effect_order"],
+                  strict=strict)
+
+    if rules["variants"]["effect_order"] == "left_to_right":
+        out.chuanwen, out.credibility = acc["chuanwen"], acc["credibility"]
+    else:
+        out.chuanwen = (out.chuanwen + acc["add_cw"]) * acc["mul_cw"]
+        out.credibility = (out.credibility + acc["add_cr"]) * acc["mul_cr"]
+    out.final_mult = acc["mul_total"]
+    out.notes = acc["notes"]
+    return out
+
+
+def straight_window(ranks, allow_wheel=False):
+    s = set(ranks)
+    if allow_wheel and {1, 2, 3, 4, 5} <= s:
+        return [1, 2, 3, 4, 5]
+    if 1 in s:
+        s.add(14)
+    for top in range(14, 5, -1):
+        w = set(range(top - 4, top + 1))
+        if w <= s:
+            return [1 if r == 14 else r for r in sorted(w)]
+    return None
+
+
+def _take(cards, ranks):
+    picked, used = [], set()
+    for r in ranks:
+        for i, c in enumerate(cards):
+            if c.rank == r and i not in used:
+                picked.append(c)
+                used.add(i)
+                break
+    return picked
+
+
+def detect_hand(cards, rules):
+    if not cards:
+        raise ValueError("no cards")
+    if len(cards) > rules["limits"]["max_play_cards"]:
+        raise ValueError(f"{len(cards)} cards > max_play_cards")
+    dup = rules["variants"]["deck_allows_duplicates"]
+    ranks = Counter(c.rank for c in cards)
+    suits = Counter(c.suit for c in cards)
+    counts = sorted(ranks.values(), reverse=True)
+    top_suit, top_suit_n = suits.most_common(1)[0]
+    flush_cards = [c for c in cards if c.suit == top_suit]
+    wheel = rules["variants"]["allow_wheel_straight"]
+    flush_ranks = straight_window([c.rank for c in flush_cards], wheel)
+    straight_ranks = straight_window([c.rank for c in cards], wheel)
+    best_rank = ranks.most_common(1)[0][0]
+
+    if dup and counts[0] >= 5 and top_suit_n >= 5:
+        return "FLUSH_FIVE", [c for c in cards if c.rank == best_rank][:5]
+    if flush_ranks and len(flush_cards) >= 5:
+        return "STRAIGHT_FLUSH", _take(flush_cards, flush_ranks)
+    if dup and counts[0] >= 5:
+        return "FIVE", [c for c in cards if c.rank == best_rank][:5]
+    if counts[0] >= 4:
+        return "FOUR", [c for c in cards if c.rank == best_rank][:4]
+    if counts[0] >= 3 and len(counts) > 1 and counts[1] >= 2:
+        pair = [r for r, n in ranks.items() if n >= 2 and r != best_rank][0]
+        return "FULL_HOUSE", ([c for c in cards if c.rank == best_rank][:3]
+                              + [c for c in cards if c.rank == pair][:2])
+    if top_suit_n >= 5:
+        return "FLUSH", sorted(flush_cards, key=lambda c: pip(c, rules),
+                               reverse=True)[:5]
+    if straight_ranks:
+        return "STRAIGHT", _take(cards, straight_ranks)
+    if counts[0] >= 3:
+        return "THREE", [c for c in cards if c.rank == best_rank][:3]
+    pairs = sorted((r for r, n in ranks.items() if n >= 2), reverse=True)
+    if len(pairs) >= 2:
+        return "TWO_PAIR", ([c for c in cards if c.rank == pairs[0]][:2]
+                            + [c for c in cards if c.rank == pairs[1]][:2])
+    if pairs:
+        return "PAIR", [c for c in cards if c.rank == pairs[0]][:2]
+    return "HIGH", [max(cards, key=lambda c: pip(c, rules))]

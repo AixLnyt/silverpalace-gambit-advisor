@@ -1,0 +1,389 @@
+{
+  "samples": [
+    {
+      "file": "play_000.png",
+      "field": "play",
+      "value": 3,
+      "split": "train",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_00000_0.312.jpg"
+    },
+    {
+      "file": "play_001.png",
+      "field": "play",
+      "value": 3,
+      "split": "train",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_00900_20.906.jpg"
+    },
+    {
+      "file": "play_002.png",
+      "field": "play",
+      "value": 3,
+      "split": "test",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_00925_21.531.jpg"
+    },
+    {
+      "file": "play_003.png",
+      "field": "play",
+      "value": 3,
+      "split": "test",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_00950_22.187.jpg"
+    },
+    {
+      "file": "play_004.png",
+      "field": "play",
+      "value": 3,
+      "split": "test",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_00975_22.797.jpg"
+    },
+    {
+      "file": "play_029.png",
+      "field": "play",
+      "value": 3,
+      "split": "test",
+      "source": "probe_out\\score-single-A-3\\frame_01517_44.984.jpg"
+    },
+    {
+      "file": "play_030.png",
+      "field": "play",
+      "value": 3,
+      "split": "test",
+      "source": "probe_out\\score-two-pair-J-8\\frame_00650_19.250.jpg"
+    },
+    {
+      "file": "play_031.png",
+      "field": "play",
+      "value": 3,
+      "split": "test",
+      "source": "probe_out\\score-two-pair-J-8\\frame_00850_25.266.jpg"
+    },
+    {
+      "file": "play_007.png",
+      "field": "play",
+      "value": 2,
+      "split": "train",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01150_26.844.jpg"
+    },
+    {
+      "file": "play_008.png",
+      "field": "play",
+      "value": 2,
+      "split": "train",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01800_42.828.jpg"
+    },
+    {
+      "file": "play_009.png",
+      "field": "play",
+      "value": 2,
+      "split": "test",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01825_43.437.jpg"
+    },
+    {
+      "file": "play_010.png",
+      "field": "play",
+      "value": 2,
+      "split": "test",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01850_43.984.jpg"
+    },
+    {
+      "file": "play_027.png",
+      "field": "play",
+      "value": 2,
+      "split": "test",
+      "source": "probe_out\\score-single-9-real\\frame_01600_43.313.jpg"
+    },
+    {
+      "file": "play_014.png",
+      "field": "play",
+      "value": 1,
+      "split": "train",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_02250_54.265.jpg"
+    },
+    {
+      "file": "play_015.png",
+      "field": "play",
+      "value": 1,
+      "split": "train",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_02350_57.203.jpg"
+    },
+    {
+      "file": "play_017.png",
+      "field": "play",
+      "value": 1,
+      "split": "test",
+      "source": "probe_out\\score-pair-6\\frame_00050_2.218.jpg"
+    },
+    {
+      "file": "play_018.png",
+      "field": "play",
+      "value": 1,
+      "split": "test",
+      "source": "probe_out\\score-pair-6\\frame_00075_2.812.jpg"
+    },
+    {
+      "file": "play_020.png",
+      "field": "play",
+      "value": 4,
+      "split": "train",
+      "source": "probe_out\\score-pair-8\\frame_00000_0.329.jpg"
+    },
+    {
+      "file": "play_021.png",
+      "field": "play",
+      "value": 4,
+      "split": "train",
+      "source": "probe_out\\score-pair-8\\frame_01050_24.704.jpg"
+    },
+    {
+      "file": "play_022.png",
+      "field": "play",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-pair-8\\frame_01125_26.922.jpg"
+    },
+    {
+      "file": "play_024.png",
+      "field": "play",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-pair-K-round3\\frame_01750_44.953.jpg"
+    },
+    {
+      "file": "play_025.png",
+      "field": "play",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-pair-K-round3\\frame_01751_44.984.jpg"
+    },
+    {
+      "file": "play_026.png",
+      "field": "play",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-single-10\\frame_01350_37.907.jpg"
+    },
+    {
+      "file": "play_028.png",
+      "field": "play",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-single-A\\frame_00000_0.266-small.jpg"
+    },
+    {
+      "file": "discard_000.png",
+      "field": "discard",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_00000_0.312.jpg"
+    },
+    {
+      "file": "discard_001.png",
+      "field": "discard",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_00900_20.906.jpg"
+    },
+    {
+      "file": "discard_002.png",
+      "field": "discard",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_00950_22.187.jpg"
+    },
+    {
+      "file": "discard_014.png",
+      "field": "discard",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-single-A\\frame_00000_0.266-small.jpg"
+    },
+    {
+      "file": "discard_015.png",
+      "field": "discard",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-single-A-3\\frame_01517_44.984.jpg"
+    },
+    {
+      "file": "discard_016.png",
+      "field": "discard",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out\\score-two-pair-J-8\\frame_01525_41.547.jpg"
+    },
+    {
+      "file": "discard_012.png",
+      "field": "discard",
+      "value": 3,
+      "split": "test",
+      "source": "probe_out\\score-pair-K-round3\\frame_00000_0.687.jpg"
+    },
+    {
+      "file": "discard_013.png",
+      "field": "discard",
+      "value": 3,
+      "split": "test",
+      "source": "probe_out\\score-pair-K-round3\\frame_01725_44.218.jpg"
+    },
+    {
+      "file": "discard_010.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-pair-J-round3\\frame_01100_30.063.jpg"
+    },
+    {
+      "file": "discard_003.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01000_23.375.jpg"
+    },
+    {
+      "file": "play_013.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_02150_51.953.jpg"
+    },
+    {
+      "file": "play_005.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01000_23.375.jpg"
+    },
+    {
+      "file": "discard_005.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01050_24.609.jpg"
+    },
+    {
+      "file": "play_016.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_02375_57.781.jpg"
+    },
+    {
+      "file": "discard_007.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01100_25.750.jpg"
+    },
+    {
+      "file": "discard_017.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-two-pair-J-8\\frame_01600_44.047.jpg"
+    },
+    {
+      "file": "discard_009.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-pair-6-round3\\frame_00000_0.828.jpg"
+    },
+    {
+      "file": "play_023.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-pair-J-round3\\frame_01150_31.250.jpg"
+    },
+    {
+      "file": "discard_011.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-pair-J-round3\\frame_01150_31.250.jpg"
+    },
+    {
+      "file": "play_006.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01125_26.297.jpg"
+    },
+    {
+      "file": "play_019.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-pair-6-round3\\frame_00000_0.828.jpg"
+    },
+    {
+      "file": "play_032.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-two-pair-J-8\\frame_01625_44.828.jpg"
+    },
+    {
+      "file": "play_011.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_02100_50.765.jpg"
+    },
+    {
+      "file": "discard_004.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01025_24.031.jpg"
+    },
+    {
+      "file": "discard_008.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_02100_50.765.jpg"
+    },
+    {
+      "file": "discard_006.png",
+      "field": "discard",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_01075_25.140.jpg"
+    },
+    {
+      "file": "play_012.png",
+      "field": "play",
+      "value": null,
+      "split": "negative",
+      "source": "probe_out\\score-baseline-2-9-K\\frame_02125_51.344.jpg"
+    },
+    {
+      "file": "live_discard_4.png",
+      "field": "discard",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out/live_counters/canvas.png"
+    },
+    {
+      "file": "live_play_4.png",
+      "field": "play",
+      "value": 4,
+      "split": "test",
+      "source": "probe_out/live_counters/canvas.png"
+    },
+    {
+      "file": "live_discard_0_train.png",
+      "field": "discard",
+      "value": 0,
+      "split": "train",
+      "source": "logs/live_counter_zero_probe/canvas.png"
+    },
+    {
+      "file": "live_discard_0_test.png",
+      "field": "discard",
+      "value": 0,
+      "split": "test",
+      "source": "logs/live_counter_zero_probe_2/canvas.png"
+    }
+  ]
+}

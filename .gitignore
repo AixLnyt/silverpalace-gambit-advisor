@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+dist/
+logs/
+probe_out/
+.github/modernize/
+
+# Local-only development notes and evidence; public docs are bilingual.
+HANDOFF.md
+reports/
+data/OBSERVATIONS.md

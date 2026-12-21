@@ -1,0 +1,39 @@
+{
+  "version": "0.5-unverified",
+  "verified_variants": {
+    "pips_add_to_chuanwen": true,
+    "court_pip": 10
+  },
+  "deck": { "suits": 4, "ranks": 13, "ace_pip": 11, "person_min": 2, "person_max": 8 },
+  "limits": { "hand_size": 8, "plays": 4, "discards": 4, "hand_cap_max": 11, "max_play_cards": 5 },
+  "hand_groups": {
+    "@pairish":  ["PAIR", "TWO_PAIR", "THREE", "FULL_HOUSE", "FOUR", "FIVE", "FLUSH_FIVE"],
+    "@flush":    ["FLUSH", "STRAIGHT_FLUSH", "FLUSH_FIVE"],
+    "@straight": ["STRAIGHT", "STRAIGHT_FLUSH"]
+  },
+  "hands": {
+    "FLUSH_FIVE":     { "name": "族中秘聞", "base": 100, "mult": 10, "lvl_cw": 40, "lvl_cr": 5, "tier": 11, "sourced": false, "lvl_sourced": false },
+    "STRAIGHT_FLUSH": { "name": "同花順",   "base": 100, "mult": 10, "lvl_cw": 40, "lvl_cr": 5, "tier": 10, "sourced": true, "lvl_sourced": false },
+    "FIVE":           { "name": "五條",     "base": 80,  "mult": 8,  "lvl_cw": 40, "lvl_cr": 4, "tier": 9,  "sourced": false, "lvl_sourced": false },
+    "FOUR":           { "name": "四條",     "base": 80,  "mult": 8,  "lvl_cw": 40, "lvl_cr": 4, "tier": 8,  "sourced": true, "lvl_sourced": false },
+    "FULL_HOUSE":     { "name": "葫蘆",     "base": 60,  "mult": 6,  "lvl_cw": 25, "lvl_cr": 3, "tier": 7,  "sourced": true, "lvl_sourced": false },
+    "FLUSH":          { "name": "同花",     "base": 50,  "mult": 6,  "lvl_cw": 15, "lvl_cr": 3, "tier": 6,  "sourced": true, "lvl_sourced": false },
+    "STRAIGHT":       { "name": "順子",     "base": 40,  "mult": 4,  "lvl_cw": 30, "lvl_cr": 3, "tier": 5,  "sourced": true, "lvl_sourced": false },
+    "THREE":          { "name": "三條",     "base": 40,  "mult": 3,  "lvl_cw": 20, "lvl_cr": 2, "tier": 4,  "sourced": true, "lvl_sourced": false },
+    "TWO_PAIR":       { "name": "兩對",     "base": 40,  "mult": 2,  "lvl_cw": 20, "lvl_cr": 2, "tier": 3,  "sourced": true, "lvl_sourced": true },
+    "PAIR":           { "name": "一對",     "base": 30,  "mult": 2,  "lvl_cw": 15, "lvl_cr": 2, "tier": 2,  "sourced": true, "lvl_sourced": false },
+    "HIGH":           { "name": "高牌",     "base": 10,  "mult": 1,  "lvl_cw": 10, "lvl_cr": 2, "tier": 1,  "sourced": true, "lvl_sourced": false }
+  },
+  "variants": {
+    "pips_add_to_chuanwen": true,
+    "court_pip": 10,
+    "win_on_tie": false,
+    "allow_wheel_straight": false,
+    "deck_allows_duplicates": false,
+    "reshuffle_between_rounds": true,
+    "traitor_pair_mode": "stack",
+    "effect_order": "grouped",
+    "round_mode": "floor",
+    "unscored_scope": "played"
+  }
+}

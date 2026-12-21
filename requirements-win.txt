@@ -1,0 +1,4 @@
+# Windows-only live capture backends.
+mss
+dxcam
+windows-capture

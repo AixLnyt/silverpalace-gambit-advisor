@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "geometry": "480x160 right-edge normalized-canvas crop, y 30..190",
+  "samples": {
+    "train_initial_125_150": {"my": 125, "target": 150, "split": "train", "evidence": "tests/fixtures/vision/full_score_pair6.jpg"},
+    "train_20_225": {"my": 20, "target": 225, "split": "train", "evidence": "probe_out/score-two-pair-J-8/frame_01640_45.297.jpg"},
+    "train_40_225": {"my": 40, "target": 225, "split": "train", "evidence": "probe_out/score-two-pair-J-8/frame_01700_47.000.jpg"},
+    "train_44_225": {"my": 44, "target": 225, "split": "train", "evidence": "probe_out/score-two-pair-J-8/frame_01701_47.031.jpg"},
+    "train_64_225": {"my": 64, "target": 225, "split": "train", "evidence": "probe_out/score-two-pair-J-8/frame_01705_47.141.jpg"},
+    "train_70_225": {"my": 70, "target": 225, "split": "train", "evidence": "probe_out/score-two-pair-J-8/frame_01706_47.172.jpg"},
+    "train_80_225": {"my": 80, "target": 225, "split": "train", "evidence": "probe_out/score-two-pair-J-8/frame_01708_47.234.jpg"},
+    "train_92_150": {"my": 92, "target": 150, "split": "train", "evidence": "probe_out/score-single-9-real/frame_01510_40.703.jpg"},
+    "train_100_300": {"my": 100, "target": 300, "split": "train", "evidence": "probe_out/after-pairK-next/raw.png"},
+    "train_56_150": {"my": 56, "target": 150, "split": "train", "evidence": "probe_out/score-baseline-2-9-K/frame_02468_59.984.jpg"},
+    "train_8_150": {"my": 8, "target": 150, "split": "train", "evidence": "probe_out/score-single-A-3/frame_01485_44.203.jpg"},
+    "test_75_225": {"my": 75, "target": 225, "split": "test", "evidence": "probe_out/score-two-pair-J-8/frame_01707_47.203.jpg"},
+    "test_86_225": {"my": 86, "target": 225, "split": "test", "evidence": "probe_out/score-two-pair-J-8/frame_01709_47.266.jpg"},
+    "test_94_225": {"my": 94, "target": 225, "split": "test", "evidence": "probe_out/score-two-pair-J-8/frame_01711_47.312.jpg"},
+    "test_red_138_225": {"my": 138, "target": 225, "split": "animated", "evidence": "probe_out/score-two-pair-J-8/frame_01720_47.562.jpg"},
+    "test_164_225": {"my": 164, "target": 225, "split": "test", "evidence": "probe_out/score-two-pair-J-8/frame_02142_59.984.jpg"},
+    "test_108_150": {"my": 108, "target": 150, "split": "test", "evidence": "probe_out/score-single-7/frame_00750_22.406.jpg"},
+    "test_21_150": {"my": 21, "target": 150, "split": "test", "evidence": "probe_out/score-single-A-3/frame_01517_44.984.jpg"},
+    "test_0_150": {"my": 0, "target": 150, "split": "test", "evidence": "probe_out/score-pair-8/frame_01150_27.563.jpg"},
+    "test_0_300": {"my": 0, "target": 300, "split": "test", "evidence": "probe_out/score-pair-K-round3/frame_01751_44.984.jpg"},
+    "test_92_holdout_150": {"my": 92, "target": 150, "split": "test", "evidence": "probe_out/score-pair-8/frame_01892_44.985.jpg"},
+    "test_red_19_150": {"my": 19, "target": 150, "split": "animated", "evidence": "probe_out/score-single-A-3/frame_01500_44.609.jpg"},
+    "test_idle": {"my": null, "target": null, "split": "idle", "evidence": "probe_out/current-wgc/raw.png"}
+  }
+}

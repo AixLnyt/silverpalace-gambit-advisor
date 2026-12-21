@@ -1,0 +1,65 @@
+{
+  "hand_A_selected.png": {
+    "file": "hand_A_selected_strip.png",
+    "x": 1130,
+    "y": 1060,
+    "frame": [
+      3440,
+      1440
+    ]
+  },
+  "hand_AJK109864.png": {
+    "file": "hand_AJK109864_strip.png",
+    "x": 1130,
+    "y": 1060,
+    "frame": [
+      3440,
+      1440
+    ]
+  },
+  "hand_299KQ677.jpg": {
+    "file": "hand_299KQ677_strip.png",
+    "x": 1130,
+    "y": 1060,
+    "frame": [
+      3440,
+      1440
+    ]
+  },
+  "hand_AKKJ10984.jpg": {
+    "file": "hand_AKKJ10984_strip.png",
+    "x": 1130,
+    "y": 1060,
+    "frame": [
+      3440,
+      1440
+    ]
+  },
+  "two_pair_base40.jpg": {
+    "file": "two_pair_base40_strip.png",
+    "x": 1130,
+    "y": 950,
+    "frame": [
+      3440,
+      1440
+    ]
+  },
+  "live_q_single_raise.jpg": {
+    "file": "live_q_single_raise_strip.png",
+    "x": 1100,
+    "y": 940,
+    "frame": [
+      3440,
+      1440
+    ]
+  },
+  "live_aq_raise.jpg": {
+    "file": "live_aq_raise_strip.png",
+    "x": 1100,
+    "y": 940,
+    "frame": [
+      3440,
+      1440
+    ]
+  }
+}
