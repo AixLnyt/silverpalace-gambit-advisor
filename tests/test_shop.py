@@ -16,6 +16,7 @@ from core.vision.shop_ocr import match_shop_title
 ROOT = Path(__file__).resolve().parents[1]
 LANG = ROOT / "lang" / "zh-Hant"
 FIXTURE = ROOT / "tests" / "fixtures" / "vision" / "shop_first.jpg"
+AFTER_REROLL = ROOT / "tests" / "fixtures" / "vision" / "shop_after_reroll.jpg"
 
 
 def load_fixture(path=FIXTURE):
@@ -41,6 +42,15 @@ def test_live_shop_reads_all_offers_prices_money_and_empty_informant_slots():
     assert state.visible and state.highlights[0].role == "play"
     assert state.highlights[0].label == "買 1"
     assert "二進之冠" in state.text
+
+
+def test_after_reroll_money_19_and_cost_5_recommend_next_round():
+    reading = read(load_fixture(AFTER_REROLL))
+    assert reading.money == 19 and reading.reroll_cost == 5
+    assert (reading.informants_used, reading.informant_slots) == (0, 5)
+    decision = advise_shop(reading)
+    assert decision.status == "ok" and decision.kind == "next"
+    assert shop_presentation(decision).highlights[0].label == "下一回合"
 
 
 def test_non_shop_and_occluded_titles_fail_closed():

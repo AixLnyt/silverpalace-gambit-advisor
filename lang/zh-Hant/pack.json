@@ -140,7 +140,8 @@
       "hud_digit/d_8_1.png"
     ],
     "9": [
-      "hud_digit/d_9_0.png"
+      "hud_digit/d_9_0.png",
+      "hud_digit/d_9_1.png"
     ]
   },
   "hud_digit_glyph_note": "right-anchored duel scores; tight-cell normalized exemplars",
