@@ -74,7 +74,7 @@ def test_odd_todd_adds_thirty_chuanwen_per_scored_odd_card():
     ("flowing_crown", [(2, 0), (3, 1), (4, 2), (5, 3), (6, 0)], 960),
     ("shared_joy_crown", [(2, 0), (3, 0), (4, 0), (5, 0), (9, 0)], 1168),
     ("three_way_crown", [(7, 0), (7, 1), (7, 2)], 423),
-    ("rhythm_crown", [(2, 0), (3, 1), (4, 2), (5, 3), (6, 0)], 272),
+    ("unique_ranks", [(2, 0), (3, 1), (4, 2), (5, 3), (6, 0)], 480),
 ])
 def test_reviewed_conditional_item_effects(item_id, specs, expected):
     hand = cards(*specs)
@@ -101,7 +101,7 @@ def test_discard_threshold_item_effect():
     ("flowing_crown", [(7, 0), (7, 1), (6, 2)]),
     ("shared_joy_crown", [(7, 0), (7, 1), (6, 2)]),
     ("three_way_crown", [(7, 0), (7, 1), (6, 2)]),
-    ("rhythm_crown", [(7, 0), (7, 1), (6, 2)]),
+    ("unique_ranks", [(7, 0), (7, 1), (6, 2)]),
 ])
 def test_conditional_item_effects_do_not_trigger_outside_their_conditions(item_id, specs):
     hand = cards(*specs)
