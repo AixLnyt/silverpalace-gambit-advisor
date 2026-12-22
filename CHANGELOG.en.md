@@ -12,6 +12,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Read-only play/discard overlay advice for deterministic hands and verified rules.
 - Same-round full-hand tracking and rule-invariant sampled discard advice when the exact remaining deck is available.
 - Complete desk-side informant/lager catalog, unknown-name OCR and conservative purchase advice.
+- Dynamic desk-side reroll-cost recognition and reroll/next-round advice when no purchase is recommended; default lagers no longer require empty informant slots.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 

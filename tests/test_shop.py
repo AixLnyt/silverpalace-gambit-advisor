@@ -10,7 +10,7 @@ from brain.shop import advise_shop
 from core.capture import Frame
 from core.normalize import Normalizer
 from core.vision.hud import HUDDigitLibrary
-from core.vision.shop import ShopLibrary, offer_box, read_shop
+from core.vision.shop import ShopLibrary, offer_box, read_shop, shop_action_box
 from core.vision.shop_ocr import match_shop_title
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +33,7 @@ def test_live_shop_reads_all_offers_prices_money_and_empty_informant_slots():
     assert [offer.name for offer in reading.offers] == ["二進之冠", "奇巧之冠", "五月拉格", "溢流"]
     assert [offer.cost for offer in reading.offers] == [4, 4, 3, 4]
     assert (reading.money, reading.informants_used, reading.informant_slots) == (57, 0, 5)
+    assert reading.reroll_cost == 4
     decision = advise_shop(reading)
     assert (decision.status, decision.kind, decision.index, decision.name) == (
         "ok", "buy", 0, "二進之冠")
@@ -54,7 +55,9 @@ def test_non_shop_and_occluded_titles_fail_closed():
     reading = read(canvas)
     assert reading.is_shop  # The independent shop header is still visible.
     assert [offer.name for offer in reading.offers] == [None] * 4
-    assert advise_shop(reading).status == "no_recommendation"
+    decision = advise_shop(reading)
+    assert decision.status == "ok" and decision.kind == "reroll"
+    assert shop_presentation(decision).highlights[0].label == "更換"
 
 
 def test_unknown_titles_can_use_catalog_constrained_ocr():
@@ -131,9 +134,14 @@ def test_shop_policy_blocks_missing_context_duplicates_and_unaffordable_offers()
     assert advise_shop(replace(reading, money=None)).status == "blocked_context"
     assert advise_shop(replace(reading, informants_used=1)).status == "no_recommendation"
     assert advise_shop(replace(reading, informants_used=5)).status == "no_recommendation"
-    assert advise_shop(replace(reading, money=3)).status == "no_recommendation"
+    insufficient = advise_shop(replace(reading, money=3))
+    assert insufficient.kind == "next" and insufficient.index == 5
+    assert shop_presentation(insufficient).highlights[0].label == "下一回合"
     offers = tuple(replace(offer, name="其他商品") for offer in reading.offers)
-    assert advise_shop(replace(reading, offers=offers)).status == "no_recommendation"
+    reroll = advise_shop(replace(reading, offers=offers, money=23))
+    assert reroll.kind == "reroll" and reroll.index == 4 and reroll.cost == 4
+    assert advise_shop(replace(reading, offers=offers, reroll_cost=None)).status == "no_recommendation"
+    assert advise_shop(replace(reading, offers=offers, money=22)).kind == "next"
 
 
 @pytest.mark.parametrize("name", [
@@ -149,6 +157,16 @@ def test_reviewed_catalog_offers_are_purchasable_into_empty_inventory(name):
         "ok", "buy", 0, name)
 
 
+def test_default_lagers_remain_purchasable_with_nonempty_informant_slots():
+    reading = read(load_fixture())
+    for name in ("琥珀拉格", "雙料拉格"):
+        offers = (replace(reading.offers[0], name=name, cost=3), *reading.offers[1:])
+        for used in (1, 5):
+            decision = advise_shop(replace(
+                reading, offers=offers, informants_used=used, money=10))
+            assert decision.kind == "buy" and decision.name == name
+
+
 def test_shop_policy_uses_reviewed_priority_and_low_priority_reserve():
     reading = read(load_fixture())
     offers = tuple(replace(offer, name=name) for offer, name in zip(
@@ -158,7 +176,7 @@ def test_shop_policy_uses_reviewed_priority_and_low_priority_reserve():
 
     cheap = tuple(replace(offer, name="儲君之冠", cost=5)
                   for offer in reading.offers[:1]) + reading.offers[1:]
-    assert advise_shop(replace(reading, offers=cheap, money=9)).status == "no_recommendation"
+    assert advise_shop(replace(reading, offers=cheap, money=9)).kind == "next"
     assert advise_shop(replace(reading, offers=cheap, money=10)).index == 0
 
 
@@ -166,3 +184,5 @@ def test_offer_boxes_follow_the_normalized_canvas_centre():
     canvas = np.zeros((1080, 1920, 3), np.uint8)
     assert offer_box(canvas, 0) == (422, 280, 948, 495)
     assert offer_box(canvas, 3) == (974, 508, 1500, 720)
+    assert shop_action_box(canvas, 4) == (550, 935, 885, 1000)
+    assert shop_action_box(canvas, 5) == (1040, 935, 1370, 1000)

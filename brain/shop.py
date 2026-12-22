@@ -39,6 +39,10 @@ SHOP_WEIGHTS = {
 }
 MIN_WEIGHT = 8
 LOW_PRIORITY_RESERVE = 5
+REROLL_MIN_MONEY = 23  # Reviewed external shop strategy threshold.
+REROLL_INDEX = 4
+NEXT_ROUND_INDEX = 5
+LAGER_NAMES = frozenset({"琥珀拉格", "雙料拉格"})
 
 
 @dataclass(frozen=True)
@@ -65,9 +69,11 @@ def advise_shop(reading: ShopReading) -> ShopDecision:
             continue
         # Inventory names are not recognized yet. Until then, recommend an
         # informant only into a confirmed empty inventory, never a duplicate.
-        if reading.informants_used != 0:
+        # Lagers are permanent hand upgrades and do not consume these slots.
+        is_lager = offer.name in LAGER_NAMES
+        if reading.informants_used != 0 and not is_lager:
             continue
-        if reading.informants_used >= reading.informant_slots:
+        if reading.informants_used >= reading.informant_slots and not is_lager:
             continue
         if not 1 <= offer.cost <= reading.money:
             continue
@@ -75,6 +81,16 @@ def advise_shop(reading: ShopReading) -> ShopDecision:
             continue
         candidates.append((weight, offer))
     if not candidates:
+        if reading.informants_used == 0:
+            if reading.money < REROLL_MIN_MONEY:
+                return ShopDecision(
+                    "ok", "next", NEXT_ROUND_INDEX, "下一回合", None,
+                    "桌邊服務｜目前無建議項目，保留線索進下一回合")
+            if (reading.reroll_cost is not None
+                    and 1 <= reading.reroll_cost <= reading.money):
+                return ShopDecision(
+                    "ok", "reroll", REROLL_INDEX, "更換商品", reading.reroll_cost,
+                    f"桌邊服務｜建議更換商品（{reading.reroll_cost} 線索）")
         return ShopDecision("no_recommendation", "none", None, None, None,
                             "桌邊服務｜目前無建議購買項目")
     _, offer = max(candidates, key=lambda item: (item[0], -item[1].slot))

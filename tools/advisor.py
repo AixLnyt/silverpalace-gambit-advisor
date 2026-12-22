@@ -21,7 +21,7 @@ from core.capture import WgcBackend
 from core.normalize import Normalizer, Rect
 from core.vision.hand import find_cards
 from core.vision.hud import HUDDigitLibrary
-from core.vision.shop import ShopLibrary, offer_box, read_shop
+from core.vision.shop import ShopLibrary, read_shop, shop_action_box
 from core.vision.shop_ocr import ShopTitleOCR
 from tools.input_probe import game_window
 from tools.shadow import ROOT, make_session
@@ -41,7 +41,7 @@ def screen_boxes(observation, layout):
 def shop_screen_boxes(observation, state):
     boxes = {}
     for highlight in state.highlights:
-        x0, y0, x1, y1 = offer_box(observation.canvas, highlight.index)
+        x0, y0, x1, y1 = shop_action_box(observation.canvas, highlight.index)
         p0 = observation.canvas_to_screen(x0, y0)
         p1 = observation.canvas_to_screen(x1, y1)
         boxes[highlight.index] = (*p0, *p1)
