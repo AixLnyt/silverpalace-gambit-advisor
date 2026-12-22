@@ -33,6 +33,12 @@ SHOP_WEIGHTS = {
     # pair and two-pair upgrades rather than the other seven hand types.
     "琥珀拉格": 8,
     "雙料拉格": 8,
+    # Immediate card enhancements; unlike informants they do not use informant slots.
+    "賦權": 10,
+    "升格": 10,
+    "威懾": 10,
+    "矯飾": 11,
+    "取悅": 12,
 }
 MIN_WEIGHT = 8
 LOW_PRIORITY_RESERVE = 5
@@ -40,6 +46,7 @@ REROLL_MIN_MONEY = 23  # Reviewed external shop strategy threshold.
 REROLL_INDEX = 4
 NEXT_ROUND_INDEX = 5
 LAGER_NAMES = frozenset({"琥珀拉格", "雙料拉格"})
+SEAL_NAMES = frozenset({"賦權", "升格", "威懾", "矯飾", "取悅"})
 
 
 @dataclass(frozen=True)
@@ -67,10 +74,10 @@ def advise_shop(reading: ShopReading) -> ShopDecision:
         # Inventory names are not recognized yet. Until then, recommend an
         # informant only into a confirmed empty inventory, never a duplicate.
         # Lagers are permanent hand upgrades and do not consume these slots.
-        is_lager = offer.name in LAGER_NAMES
-        if reading.informants_used != 0 and not is_lager:
+        no_informant_slot = offer.name in LAGER_NAMES | SEAL_NAMES
+        if reading.informants_used != 0 and not no_informant_slot:
             continue
-        if reading.informants_used >= reading.informant_slots and not is_lager:
+        if reading.informants_used >= reading.informant_slots and not no_informant_slot:
             continue
         if not 1 <= offer.cost <= reading.money:
             continue

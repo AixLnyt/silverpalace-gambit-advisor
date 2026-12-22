@@ -194,7 +194,7 @@ def test_reviewed_catalog_offers_are_purchasable_into_empty_inventory(name):
 
 def test_default_lagers_remain_purchasable_with_nonempty_informant_slots():
     reading = read(load_fixture())
-    for name in ("琥珀拉格", "雙料拉格"):
+    for name in ("琥珀拉格", "雙料拉格", "賦權", "升格", "威懾", "矯飾", "取悅"):
         offers = (replace(reading.offers[0], name=name, cost=3), *reading.offers[1:])
         for used in (1, 5):
             decision = advise_shop(replace(
