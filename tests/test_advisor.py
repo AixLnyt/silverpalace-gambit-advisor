@@ -1,3 +1,5 @@
+import pytest
+
 from brain.advisor import advise
 from brain.live_policy import TurnContext
 from brain.rules import load_items, load_rules
@@ -33,6 +35,31 @@ def test_even_steven_adds_four_credibility_per_scored_even_card():
     odd_pair = cards((7, 0), (7, 1), (6, 2))
     odd_result = advise(odd_pair, rules, context(), informants=[even_steven])
     assert odd_result.status == "ok" and odd_result.score == 88
+
+
+@pytest.mark.parametrize(("item_id", "suit"), [
+    ("blood_rose_crown", 0), ("wind_crown", 1),
+    ("snow_crown", 2), ("moon_crown", 3),
+])
+def test_suit_crowns_only_bonus_scored_matching_cards(item_id, suit):
+    items = load_items(load_rules())
+    result = advise(cards((7, suit), (7, (suit + 1) % 4), (6, 2)),
+                    load_rules(), context(), informants=[items[item_id]])
+    assert result.status == "ok" and result.score == 220
+    off_suit = advise(cards((7, (suit + 1) % 4), (7, (suit + 2) % 4), (6, 2)),
+                      load_rules(), context(), informants=[items[item_id]])
+    assert off_suit.status == "ok" and off_suit.score == 88
+
+
+def test_odd_todd_adds_thirty_chuanwen_per_scored_odd_card():
+    items = load_items(load_rules())
+    odd_pair = cards((7, 0), (7, 1), (6, 2))
+    result = advise(odd_pair, load_rules(), context(), informants=[items["odd_todd"]])
+    assert result.status == "ok" and result.score == 208
+    even_pair = cards((6, 0), (6, 1), (7, 2))
+    even_result = advise(even_pair, load_rules(), context(),
+                         informants=[items["odd_todd"]])
+    assert even_result.status == "ok" and even_result.score == 84
 
 
 def test_rule_dependent_wheel_play_does_not_become_a_tutorial_recommendation():
