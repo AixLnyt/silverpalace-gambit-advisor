@@ -3,7 +3,7 @@ import pytest
 from brain.advisor import advise
 from brain.live_policy import TurnContext
 from brain.rules import load_items, load_rules
-from brain.score import Card
+from brain.score import Card, score
 
 
 def cards(*specs):
@@ -60,6 +60,56 @@ def test_odd_todd_adds_thirty_chuanwen_per_scored_odd_card():
     even_result = advise(even_pair, load_rules(), context(),
                          informants=[items["odd_todd"]])
     assert even_result.status == "ok" and even_result.score == 84
+
+
+@pytest.mark.parametrize(("item_id", "specs", "expected"), [
+    ("pair_chips_crown", [(7, 0), (7, 1), (6, 2)], 188),
+    ("binary_crown", [(7, 0), (7, 1), (6, 2)], 748),
+    ("two_pair_chips_crown", [(11, 0), (11, 1), (2, 2), (2, 3), (7, 0)], 248),
+    ("flush_mult", [(2, 0), (3, 0), (4, 0), (5, 0), (9, 0)], 3066),
+    ("straight_mult", [(2, 0), (3, 1), (4, 2), (5, 3), (6, 0)], 1920),
+    ("saturated_set", [(7, 0), (7, 1), (7, 2), (6, 0), (6, 1)], 930),
+])
+def test_reviewed_conditional_item_effects(item_id, specs, expected):
+    hand = cards(*specs)
+    item = load_items(load_rules())[item_id]
+    result = advise(hand, load_rules(), context(), informants=[item])
+    assert result.status == "ok" and result.score == expected
+
+
+def test_discard_threshold_item_effect():
+    hand = cards((7, 0), (7, 1), (6, 2))
+    item = load_items(load_rules())["poor_crown"]
+    result = advise(hand, load_rules(), context(discards_left=2), informants=[item])
+    assert result.status == "ok" and result.score == 748
+
+
+@pytest.mark.parametrize(("item_id", "specs"), [
+    ("pair_chips_crown", [(7, 0), (6, 1), (2, 2)]),
+    ("poor_crown", [(7, 0), (7, 1), (6, 2)]),
+    ("two_pair_chips_crown", [(7, 0), (7, 1), (6, 2)]),
+    ("flush_mult", [(7, 0), (7, 1), (6, 2)]),
+    ("straight_mult", [(7, 0), (7, 1), (6, 2)]),
+    ("saturated_set", [(7, 0), (7, 1), (6, 2)]),
+])
+def test_conditional_item_effects_do_not_trigger_outside_their_conditions(item_id, specs):
+    hand = cards(*specs)
+    item = load_items(load_rules())[item_id]
+    baseline = advise(hand, load_rules(), context())
+    result = advise(hand, load_rules(), context(), informants=[item])
+    assert baseline.status == "ok" and result.status == "ok"
+    assert result.score == baseline.score
+
+
+def test_exactly_two_scored_effect_does_not_trigger_on_three():
+    hand = cards((7, 0), (7, 1), (7, 2))
+    rules = load_rules()
+    item = load_items(rules)["binary_crown"]
+    baseline = score(hand, hand, "THREE", 1, [], rules,
+                     plays_left=2, discards_left=1, strict=True)
+    result = score(hand, hand, "THREE", 1, [item], rules,
+                   plays_left=2, discards_left=1, strict=True)
+    assert result.total == baseline.total
 
 
 def test_rule_dependent_wheel_play_does_not_become_a_tutorial_recommendation():
