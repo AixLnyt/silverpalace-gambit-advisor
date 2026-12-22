@@ -30,7 +30,7 @@ REQUIRED_HAND_KEYS = {"base", "mult", "lvl_cw", "lvl_cr", "tier", "sourced",
                       "lvl_sourced"}
 
 WHEN_KEYS = {"hand_in", "scored_suit", "scored_person", "scored_rank", "unscored_eq",
-             "scored_eq", "plays_left_eq", "discards_left_min", "variant"}
+             "scored_eq", "scored_unique_min", "plays_left_eq", "discards_left_min", "variant"}
 EFFECT_KEYS = {"when", "add_cw", "add_cr", "add_cw_per_unscored",
                "add_cw_per_discard_left", "add_cw_per_scored_person",
                "add_cr_per_informant", "add_cr_per_scored_person",

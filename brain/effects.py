@@ -13,6 +13,11 @@ def _match(when: dict, ctx: dict) -> bool:
         return False
     if "scored_eq" in when and ctx["scored_count"] != when["scored_eq"]:
         return False
+    if "scored_unique_min" in when and (
+        ctx["scored_count"] < when["scored_unique_min"]
+        or len(ctx["scored_rank_counts"]) != ctx["scored_count"]
+    ):
+        return False
     if "discards_left_min" in when and ctx["discards_left"] < when["discards_left_min"]:
         return False
     if "variant" in when:
