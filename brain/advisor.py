@@ -44,6 +44,8 @@ class Advice:
         name = self.hand_type or "牌型"
         if self.kind == "play":
             return f"建議打出 {name}，預估得分 {self.score}"
+        if not self.core_indices:
+            return "依剩餘牌庫取樣，建議棄掉標記牌"
         return f"保留 {name} 核心，建議棄掉標記牌"
 
 
@@ -67,8 +69,51 @@ def _possible_rules(rules: dict):
             {item[0]: value for item, value in zip(unresolved, values)})
         yield variant_rules
 
+_SAMPLING_RULE_KEYS = (
+    "pips_add_to_chuanwen", "court_pip", "allow_wheel_straight",
+    "deck_allows_duplicates", "round_mode",
+)
 
-def advise(hand, rules: dict, context: TurnContext, informants=(), level: int = 1) -> Advice:
+
+def _possible_sampling_rules(rules):
+    """Deduplicate variants that are inert without informants or level bonuses."""
+    seen = set()
+    for possible in _possible_rules(rules):
+        signature = tuple(possible["variants"][key]
+                          for key in _SAMPLING_RULE_KEYS)
+        if signature not in seen:
+            seen.add(signature)
+            yield possible
+
+
+def _invariant_sampled_discard(hand, rules, context, remaining):
+    if remaining is None:
+        return None
+    try:
+        deck = tuple(remaining)
+        if (len(deck) < 5 or len(set(deck)) != len(deck)
+                or set(deck) & set(hand)):
+            return None
+        # Imported lazily so the normal advisor path does not depend on sim.
+        from sim.plays import enumerate_plays
+        from sim.sampled_policy import _sampled_discard
+        outcomes = []
+        for possible in _possible_sampling_rules(rules):
+            immediate = enumerate_plays(hand, possible, top_k=1)[0][0]
+            drop = _sampled_discard(
+                hand, deck, context.target, immediate, context.plays_left,
+                context.discards_left, possible)
+            outcomes.append(None if drop is None else tuple(drop))
+        if outcomes and len(set(outcomes)) == 1:
+            return outcomes[0]
+    except (AttributeError, IndexError, TypeError, ValueError):
+        pass
+    return None
+
+
+
+def advise(hand, rules: dict, context: TurnContext, informants=(), level: int = 1,
+           remaining=None) -> Advice:
     try:
         context.validate()
     except ValueError as exc:
@@ -114,13 +159,21 @@ def advise(hand, rules: dict, context: TurnContext, informants=(), level: int = 
             return Advice("blocked_data", reason="best play depends on unresolved rules",
                           candidates_evaluated=evaluated, candidates_blocked=len(outcomes))
 
-    remaining = context.target - context.total
-    if score_value * context.plays_left < remaining and context.discards_left > 0:
+    needed = context.target - context.total
+    if score_value * context.plays_left < needed and context.discards_left > 0:
         keep = set(indices)
         drop = tuple(i for i in range(len(hand)) if i not in keep)[:limit]
         if drop:
+            sampled = None
+            if not informants and level == 1:
+                sampled = _invariant_sampled_discard(
+                    hand, rules, context, remaining)
+            sampled_changed = sampled is not None and sampled != drop
+            if sampled_changed:
+                drop = sampled
             return Advice("ok", "discard", drop, score_value, hand_type,
-                          core_indices=tuple(indices), candidates_evaluated=evaluated,
+                          core_indices=() if sampled_changed else tuple(indices),
+                          candidates_evaluated=evaluated,
                           candidates_blocked=len(outcomes))
     return Advice("ok", "play", tuple(indices), score_value, hand_type,
                   core_indices=tuple(indices), candidates_evaluated=evaluated,

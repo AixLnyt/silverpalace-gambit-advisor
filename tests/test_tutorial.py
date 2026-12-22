@@ -29,6 +29,16 @@ def test_discard_marks_drop_and_core_differently():
         (2, "discard"), (3, "discard"), (4, "discard"), (0, "keep"), (1, "keep")]
 
 
+def test_sampled_discard_does_not_claim_to_preserve_a_broken_core():
+    state = from_record(record({
+        "status": "ok", "kind": "discard", "indices": [2, 3, 4],
+        "core_indices": [], "hand_type": "PAIR", "score": 80,
+    }), {"PAIR": "一對"})
+    assert "依剩餘牌庫取樣" in state.text and "保留 一對" not in state.text
+    assert [(h.index, h.role) for h in state.highlights] == [
+        (2, "discard"), (3, "discard"), (4, "discard")]
+
+
 def test_incomplete_or_rule_dependent_hand_never_gets_card_markers():
     assert not from_record(record({}, complete=False), {}).visible
     state = from_record(record({"status": "blocked_data", "kind": "none"}), {})
