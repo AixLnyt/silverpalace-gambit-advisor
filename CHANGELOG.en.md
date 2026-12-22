@@ -19,6 +19,7 @@ This file records public feature, documentation and usage changes. The format fo
 ### Fixed
 
 - Retry ambiguous whole-line OCR for short desk-side names in single-word mode, while still requiring a unique catalog match.
+- Add the real small-font digit in post-reroll balance 19; all 28 new frames now read balance 19 and reroll cost 5, then recommend next round.
 
 ### Security
 

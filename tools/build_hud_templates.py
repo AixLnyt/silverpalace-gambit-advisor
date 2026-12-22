@@ -50,6 +50,14 @@ def main() -> int:
         ):
             for digit, glyph in glyphs_for_number(canvas, center, advance, sample[key]):
                 lib.add(digit, glyph)
+    # Small-font digits also appear in the desk-side money/reroll fields.
+    # Keep independently reviewed normalized supplements as reproducible inputs.
+    for path in sorted((FIXTURES / "hud_digit_supplements").glob("d_*.png")):
+        digit = int(path.stem.split("_")[1])
+        glyph = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+        if glyph is None:
+            raise ValueError(f"invalid HUD digit supplement {path}")
+        lib.add(digit, glyph.astype(np.float32) / 255.0)
     lib.compact()
     lib.save(ROOT / "lang" / "zh-Hant")
     print("saved HUD digits", {d: len(v) for d, v in sorted(lib.ex.items())})
