@@ -10,7 +10,8 @@ from brain.shop import advise_shop
 from core.capture import Frame
 from core.normalize import Normalizer
 from core.vision.hud import HUDDigitLibrary
-from core.vision.shop import (ShopLibrary, offer_box, read_informant_inventory,
+from core.vision.shop import (HELD_X_OFFSET, HELD_Y_OPTIONS, HELD_Y_PITCH,
+                              ShopLibrary, offer_box, read_informant_inventory,
                               read_shop, shop_action_box)
 from core.vision.shop_ocr import match_shop_title
 
@@ -76,6 +77,28 @@ def test_duel_counter_and_held_icon_survive_advisor_restart():
     used, slots, held = read_informant_inventory(
         canvas, ShopLibrary.load(LANG), HUDDigitLibrary.load(LANG))
     assert (used, slots, held) == (1, 5, ("偶合之冠",))
+
+
+def test_all_growth_crown_icons_are_recognized_in_multiple_inventory_slots():
+    library = ShopLibrary.load(LANG)
+    names_files = (("雙射之冠", "held_double_shot.png"),
+                   ("節律之冠", "held_rhythm.png"),
+                   ("孤行之冠", "held_solitary.png"))
+    for base_y, _ in HELD_Y_OPTIONS:
+        canvas = np.zeros((1080, 1920, 3), np.uint8)
+        x0 = canvas.shape[1] // 2 + HELD_X_OFFSET[0]
+        for slot, (_, filename) in enumerate(names_files):
+            image = cv2.imread(str(LANG / "shop" / filename), cv2.IMREAD_COLOR)
+            y0 = base_y + slot * HELD_Y_PITCH
+            canvas[y0:y0 + image.shape[0], x0:x0 + image.shape[1]] = image
+        for slot, (name, filename) in enumerate(names_files):
+            assert library.classify_held(canvas, slot) == name
+            idle = cv2.imread(str(LANG / "shop" / filename.replace(".png", "_idle.png")),
+                              cv2.IMREAD_COLOR)
+            y0 = base_y + 4 * HELD_Y_PITCH
+            canvas[y0:y0 + idle.shape[0], x0:x0 + idle.shape[1]] = idle
+            assert library.classify_held(canvas, 4) == name
+        assert library.classify_held(canvas, 3) is None
 
 
 def test_non_shop_and_occluded_titles_fail_closed():
