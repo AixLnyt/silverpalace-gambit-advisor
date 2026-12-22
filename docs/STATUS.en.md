@@ -8,7 +8,7 @@ Updated: 2026-12-22. This page summarizes user-facing status. Detailed vision ex
 
 ## Verification
 
-- Full suite: **552 passed, 5 skipped, 2 xfailed**.
+- Full suite: **555 passed, 5 skipped, 2 xfailed**.
 - Two xfails: FIVE／FLUSH_FIVE still lack real observations.
 - Same-round tracking remained available for all 1,689 stable replay observations. Five of six unique discard decisions adopted rule-invariant sampled indices; one retained its original advice.
 - All 28/28 latest desk-side frames read reroll cost 4 and recommend reroll; the read-only live advisor displayed the same recommendation. A second 28/28 post-reroll set reads balance 19 and cost 5, then recommends next round.

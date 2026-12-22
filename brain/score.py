@@ -61,11 +61,22 @@ def score(played, scored, hand_type, level, informants, rules, *,
     out = Score(round_mode=rules["variants"]["round_mode"])
     out.chuanwen += h["base"] + h["lvl_cw"] * lv
     out.credibility += h["mult"] + h["lvl_cr"] * lv
-    if rules["variants"]["pips_add_to_chuanwen"]:
-        out.chuanwen += sum(pip(c, rules) for c in scored)
-
     all_persons = any(ef.get("all_persons")
                       for inf in informants for ef in inf.get("effects", []))
+    retrigger_odd = sum(ef.get("retrigger_odd", 0)
+                        for inf in informants for ef in inf.get("effects", []))
+    retrigger_even = sum(ef.get("retrigger_even", 0)
+                         for inf in informants for ef in inf.get("effects", []))
+    retrigger_persons = sum(ef.get("retrigger_persons", 0)
+                            for inf in informants for ef in inf.get("effects", []))
+    def card_triggers(card):
+        person = all_persons or rules["deck"]["person_min"] <= card.rank <= rules["deck"]["person_max"]
+        return (retrigger_odd * (card.rank in {1, 3, 5, 7, 9})
+                + retrigger_even * (card.rank in {2, 4, 6, 8, 10})
+                + retrigger_persons * person)
+    if rules["variants"]["pips_add_to_chuanwen"]:
+        out.chuanwen += sum(pip(c, rules) * (1 + card_triggers(c)) for c in scored)
+
     persons = list(scored) if all_persons else [
         c for c in scored
         if rules["deck"]["person_min"] <= c.rank <= rules["deck"]["person_max"]]

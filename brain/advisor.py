@@ -130,6 +130,10 @@ def advise(hand, rules: dict, context: TurnContext, informants=(), level: int = 
             played = [hand[i] for i in indices]
             values = []
             for possible in _possible_rules(rules):
+                if (not possible["variants"]["pips_add_to_chuanwen"] and any(
+                        ef.get(key) for inf in informants for ef in inf.get("effects", [])
+                        for key in ("retrigger_odd", "retrigger_even", "retrigger_persons"))):
+                    continue
                 try:
                     hand_type, scored = detect_hand(played, possible, informants)
                     result = evaluate_play(
