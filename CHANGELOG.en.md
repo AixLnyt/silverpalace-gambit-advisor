@@ -22,6 +22,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Fixed hand-type bonuses for 鏡中、流淌、同樂、三位之冠 and the distinct-rank bonus for 相衝突集.
 - Four-card straights/flushes, one-gap straights, and all-cards-as-persons modifiers.
 - Odd, even and person-card retriggers.
+- Shop recommendations for five immediate-enhancement seals.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 
