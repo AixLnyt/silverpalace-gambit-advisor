@@ -43,3 +43,26 @@ def test_invalid_context_and_empty_hand_fail_closed():
     hand = cards((5, 0), (5, 1))
     assert advise(hand, load_rules(), context(plays_left=0)).status == "invalid_context"
     assert advise([], load_rules(), context()).status == "no_action"
+
+
+def test_rule_invariant_sampled_discard_uses_exact_remaining_deck():
+    hand = cards((12, 0), (10, 1), (9, 2), (7, 1),
+                 (5, 0), (5, 2), (4, 2), (3, 0))
+    ctx = context(target=1000, total=622, plays_left=2, discards_left=4)
+    baseline = advise(hand, load_rules(), ctx)
+    assert baseline.kind == "discard" and baseline.indices == (0, 1, 2, 3, 6)
+    deck = [Card(rank, suit) for suit in range(4) for rank in range(1, 14)
+            if Card(rank, suit) not in hand]
+    sampled = advise(hand, load_rules(), ctx, remaining=deck)
+    assert sampled.status == "ok" and sampled.kind == "discard"
+    assert sampled.indices == (0, 1, 3, 4, 7)
+    assert sampled.core_indices == ()
+    assert "取樣" in sampled.explanation
+
+
+def test_invalid_or_overlapping_remaining_deck_retains_greedy_discard():
+    hand = cards((12, 0), (10, 1), (9, 2), (7, 1),
+                 (5, 0), (5, 2), (4, 2), (3, 0))
+    ctx = context(target=1000, total=622, plays_left=2, discards_left=4)
+    result = advise(hand, load_rules(), ctx, remaining=hand[:5])
+    assert result.kind == "discard" and result.indices == (0, 1, 2, 3, 6)

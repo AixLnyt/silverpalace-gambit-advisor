@@ -2,6 +2,7 @@
 import math
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from brain import effects
 
@@ -116,7 +117,7 @@ def _take(cards, ranks):
     return picked
 
 
-def detect_hand(cards, rules):
+def _detect_hand_uncached(cards, rules):
     if not cards:
         raise ValueError("no cards")
     if len(cards) > rules["limits"]["max_play_cards"]:
@@ -158,3 +159,28 @@ def detect_hand(cards, rules):
     if pairs:
         return "PAIR", [c for c in cards if c.rank == pairs[0]][:2]
     return "HIGH", [max(cards, key=lambda c: pip(c, rules))]
+
+
+@lru_cache(maxsize=65536)
+def _detect_hand_cached(cards, max_play_cards, ace_pip, court_pip,
+                        allow_duplicates, allow_wheel):
+    # Hand detection depends only on these values, not on the other scoring
+    # variants. Sharing it is important when the advisor checks every variant.
+    rules = {
+        "limits": {"max_play_cards": max_play_cards},
+        "deck": {"ace_pip": ace_pip},
+        "variants": {"court_pip": court_pip,
+                     "deck_allows_duplicates": allow_duplicates,
+                     "allow_wheel_straight": allow_wheel},
+    }
+    hand_type, scored = _detect_hand_uncached(cards, rules)
+    return hand_type, tuple(scored)
+
+
+def detect_hand(cards, rules):
+    hand_type, scored = _detect_hand_cached(
+        tuple(cards), rules["limits"]["max_play_cards"],
+        rules["deck"]["ace_pip"], rules["variants"]["court_pip"],
+        rules["variants"]["deck_allows_duplicates"],
+        rules["variants"]["allow_wheel_straight"])
+    return hand_type, list(scored)

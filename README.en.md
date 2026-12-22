@@ -80,7 +80,7 @@ Unknown informant/lager names in desk-side service can optionally use Tesseract 
 3. No marker means the observation is incomplete or the result depends on unverified rules; it does not mean an automatic action is pending.
 4. Press `Ctrl+C` to stop. The overlay hides when another window is active.
 
-The advisor compares every still-possible rule assignment and offers card advice only when the hand type, score and best action agree. After a purchase, card advice pauses for that process because held informants are not tracked yet; this avoids scores that ignore informant effects.
+The advisor compares every still-possible rule assignment and offers card advice only when the hand type, score and best action agree. With an exact remaining deck from complete same-round tracking, discard advice also uses rule-invariant sampling; interrupted or inconsistent tracking falls back to the original strategy. After a purchase, card advice pauses for that process because held informants are not tracked yet; this avoids scores that ignore informant effects.
 
 ## Project layout
 

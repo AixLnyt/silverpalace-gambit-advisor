@@ -6,6 +6,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app.card_tracker import RoundCardTracker
 from app.readiness import assess_readiness
 from brain.advisor import advise
 from brain.live_policy import TurnContext, choose_action
@@ -34,6 +35,7 @@ class ShadowSession:
         self._advice_key = None
         self._advice = None
         self._prev_signature = None
+        self._card_tracker = RoundCardTracker(rules)
         self.rules = rules
         self.rank_lib = rank_lib
         self.digit_lib = digit_lib
@@ -66,6 +68,7 @@ class ShadowSession:
             "slots": [asdict(slot) for slot in vote.slots],
         }
         readiness = None
+        tracking = None
         reached_readiness = False
         if not canvases:
             decision = {"status": "no_frame", "kind": "none", "reason": "no canvas"}
@@ -87,12 +90,18 @@ class ShadowSession:
                 decision = {"status": "not_ready", "kind": "none",
                             "reason": "; ".join(readiness.reasons)}
             else:
+                tracking = self._card_tracker.observe({
+                    "hand": hand_data,
+                    "readiness": {"ready": readiness.ready},
+                    "context": asdict(context)})
                 cards = [Card(rank, suit) for rank, suit in vote.cards]
                 if self.tutorial:
-                    advice_key = (tuple(vote.cards), context)
+                    advice_key = (tuple(vote.cards), context,
+                                  tracking.round_id, tracking.status)
                     if advice_key != self._advice_key:
                         self._advice_key = advice_key
-                        self._advice = advise(cards, self.rules, context)
+                        self._advice = advise(cards, self.rules, context,
+                                              remaining=tracking.remaining)
                     advice = self._advice
                     decision = asdict(advice)
                     decision["explanation"] = advice.explanation
@@ -103,6 +112,12 @@ class ShadowSession:
                     decision["core_indices"] = list(decision["core_indices"])
         if not reached_readiness:
             self._prev_signature = None            # settle 要求「連續」觀察，中斷就重來
+        if tracking is None:
+            tracking = self._card_tracker.observe({
+                "hand": hand_data,
+                "readiness": readiness,
+                "context": None if context is None else asdict(context),
+            })
         return {
             "schema_version": 3,
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -134,6 +149,10 @@ class ShadowSession:
             "readiness": None if readiness is None else {
                 "ready": readiness.ready, "reasons": list(readiness.reasons)},
             "context": None if context is None else asdict(context),
+            "tracking": {"status": tracking.status, "round_id": tracking.round_id,
+                         "seen": len(tracking.seen),
+                         "remaining": None if tracking.remaining is None
+                         else len(tracking.remaining), "reason": tracking.reason},
             "decision": decision,
         }
 

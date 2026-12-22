@@ -46,6 +46,31 @@ def test_complete_hand_with_context_hits_live_data_gate(session, pair_canvas):
     assert record["decision"]["status"] == "blocked_data"
     assert record["decision"]["kind"] == "none"
     assert "variants not verified" in record["decision"]["reason"]
+    assert record["tracking"]["status"] == "unavailable"
+    assert record["tracking"]["remaining"] is None
+
+
+def test_fresh_ready_hand_exposes_exact_tracking_state(
+        session, pair_canvas, monkeypatch):
+    from app import shadow as shadow_module
+    from brain.advisor import Advice
+    captured = []
+
+    def fake_advise(hand, rules, context, *, remaining=None):
+        captured.append(remaining)
+        return Advice("no_action", reason="test")
+
+    monkeypatch.setattr(shadow_module, "advise", fake_advise)
+    session.tutorial = True
+    try:
+        context = TurnContext(target=150, total=0, plays_left=4, discards_left=4)
+        record = session.analyze([pair_canvas] * 3, context)
+    finally:
+        session.tutorial = False
+    assert record["tracking"]["status"] == "ok"
+    assert record["tracking"]["seen"] == 8
+    assert record["tracking"]["remaining"] == 44
+    assert len(captured) == 1 and len(captured[0]) == 44
 
 
 def test_real_recording_with_3_and_q_reads_the_complete_hand(session):

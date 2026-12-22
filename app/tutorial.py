@@ -85,7 +85,8 @@ def from_record(record: dict, hand_names: dict) -> TutorialState:
         highlights = ([Highlight(i, "discard", f"棄 {i + 1}") for i in indices]
                       + [Highlight(i, "keep", f"留 {i + 1}") for i in core])
         details = f"牌面：{ranks}\n" if ranks else ""
-        text = f"建議棄牌：第 {_positions(indices)} 張\n{details}保留 {name}"
+        reason = f"保留 {name}" if core else "依剩餘牌庫取樣"
+        text = f"建議棄牌：第 {_positions(indices)} 張\n{details}{reason}"
     else:
         return TutorialState(False)
     return TutorialState(True, text, tuple(highlights))
