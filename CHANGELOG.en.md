@@ -14,6 +14,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Complete desk-side informant/lager catalog, unknown-name OCR and conservative purchase advice.
 - Dynamic desk-side reroll-cost recognition and reroll/next-round advice when no purchase is recommended; default lagers no longer require empty informant slots.
 - Desk-side/duel held-icon recognition, purchase-name tracking and scoring-even-card credibility bonuses for 偶合之冠.
+- Selected/unselected held-icon recognition for 雙射、節律、孤行之冠 and ordered recovery of up to five inventory slots; unknown accumulated growth still suppresses advice.
 - Scoring-odd-card Chuanwen bonuses for 奇巧之冠, plus matching-suit scoring-card credibility bonuses for 霜雪、血薔、金月、長風之冠.
 - Hand-type, exact scored-card-count and remaining-discard effects for 孿生、默契、二進、飽和集、窮途之冠、親與愛及順與從.
 - Per-scored-K/Q credibility multipliers for 加冕.

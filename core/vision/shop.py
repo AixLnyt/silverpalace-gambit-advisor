@@ -23,9 +23,11 @@ ACTION_Y = (935, 1000)
 HELD_X_OFFSET = (-680, -562)  # first held-informant ticket below the counter
 HELD_Y = (250, 307)
 HELD_Y_OPTIONS = (HELD_Y, (180, 237))  # desk-side | duel
+HELD_Y_PITCH = 64
 COUNT_Y_OPTIONS = ((215, 250), (125, 160))
 HELD_W = HELD_X_OFFSET[1] - HELD_X_OFFSET[0]
 HELD_H = HELD_Y[1] - HELD_Y[0]
+HELD_ICON_BOX = (35, 4, 83, 53)  # ignore the shared ticket frame and selection tint
 
 
 def title_roi(canvas: np.ndarray, slot: int) -> tuple[int, int, int, int]:
@@ -101,18 +103,22 @@ class ShopLibrary:
         gray = crop.astype(np.float32) / 255.0
         return _ncc(gray, self.marker) >= 0.72
 
-    def classify_held(self, canvas: np.ndarray) -> Optional[str]:
-        if not self.held or canvas.ndim != 3:
+    def classify_held(self, canvas: np.ndarray, slot: int = 0) -> Optional[str]:
+        if not self.held or canvas.ndim != 3 or not 0 <= slot < 5:
             return None
         cx = canvas.shape[1] // 2
         x0, x1 = cx + HELD_X_OFFSET[0], cx + HELD_X_OFFSET[1]
         if x0 < 0 or x1 > canvas.shape[1]:
             return None
-        for y0, y1 in HELD_Y_OPTIONS:
+        for base_y0, base_y1 in HELD_Y_OPTIONS:
+            y0, y1 = (base_y0 + slot * HELD_Y_PITCH,
+                      base_y1 + slot * HELD_Y_PITCH)
             if y1 > canvas.shape[0]:
                 continue
             gray = cv2.cvtColor(canvas[y0:y1, x0:x1],
                                 cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+            ix0, iy0, ix1, iy1 = HELD_ICON_BOX
+            gray = gray[iy0:iy1, ix0:ix1]
             scores = [(max(_ncc(gray, ex, shift=1) for ex in examples), name)
                       for name, examples in self.held.items() if examples]
             if not scores:
@@ -150,7 +156,9 @@ class ShopLibrary:
                 image = cv2.imread(str(root / filename), cv2.IMREAD_GRAYSCALE)
                 if image is None or image.shape != (HELD_H, HELD_W):
                     raise ValueError(f"missing or invalid held template {filename}")
-                lib.held.setdefault(name, []).append(image.astype(np.float32) / 255.0)
+                ix0, iy0, ix1, iy1 = HELD_ICON_BOX
+                icon = image[iy0:iy1, ix0:ix1]
+                lib.held.setdefault(name, []).append(icon.astype(np.float32) / 255.0)
         return lib
 
 
@@ -200,8 +208,9 @@ def read_informant_inventory(canvas: np.ndarray, titles: ShopLibrary,
         used = _read_digits(region, digits, x_min=50, x_max=70)
         slots = _read_digits(region, digits, x_min=76, x_max=98)
         if used is not None and slots is not None:
-            held_name = titles.classify_held(canvas) if used else None
-            return used, slots, (held_name,) if held_name is not None else ()
+            held_names = tuple(name for slot in range(min(used, 5))
+                               if (name := titles.classify_held(canvas, slot)) is not None)
+            return used, slots, held_names
     return None, None, ()
 
 
@@ -258,8 +267,8 @@ def read_shop(canvas: np.ndarray, titles: ShopLibrary, digits: HUDDigitLibrary,
     slots = _read_digits(count_region, digits, x_min=76, x_max=98)
     reroll_cost = _read_digits(canvas[940:990, cx - 360:cx - 280], digits,
                                min_h=10, max_h=22)
-    held_name = titles.classify_held(canvas) if used else None
-    held_informants = (held_name,) if held_name is not None else ()
+    held_informants = tuple(name for slot in range(min(used or 0, 5))
+                            if (name := titles.classify_held(canvas, slot)) is not None)
     offers = []
     for slot, name in enumerate(names):
         cost = None

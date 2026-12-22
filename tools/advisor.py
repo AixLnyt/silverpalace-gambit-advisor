@@ -51,6 +51,11 @@ def shop_screen_boxes(observation, state):
     return boxes
 
 
+def scoring_effects_known(items) -> bool:
+    """Recognizing a persistent-growth icon does not reveal its accumulated value."""
+    return all(item.get("effects") for item in items)
+
+
 def run(args) -> int:
     winapi.enable_dpi_awareness()
     hwnd, title = game_window()
@@ -97,7 +102,8 @@ def run(args) -> int:
                 held_items = tuple(item_by_name[name] for name in held_names
                                    if name in item_by_name)
                 informants_uncertain = (not inventory.complete
-                                        or len(held_items) != len(held_names))
+                                        or len(held_items) != len(held_names)
+                                        or not scoring_effects_known(held_items))
                 state = shop_presentation(decision)
                 boxes = shop_screen_boxes(observation, state)
                 signature_items = [(offer.name, offer.cost) for offer in shop.offers]
@@ -125,7 +131,8 @@ def run(args) -> int:
                                if name in item_by_name)
             informants_uncertain = (used is not None and
                                     (not inventory.complete
-                                     or len(held_items) != len(held_names)))
+                                     or len(held_items) != len(held_names)
+                                     or not scoring_effects_known(held_items)))
             record = session.analyze(list(canvases), None, {
                 "kind": "advisor", "window_title": title,
                 "informants": list(held_names)}, informants=held_items)

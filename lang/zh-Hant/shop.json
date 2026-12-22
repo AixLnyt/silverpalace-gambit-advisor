@@ -18,6 +18,18 @@
     "偶合之冠": [
       "shop/held_even_steven.png",
       "shop/held_even_steven_duel.png"
+    ],
+    "雙射之冠": [
+      "shop/held_double_shot.png",
+      "shop/held_double_shot_idle.png"
+    ],
+    "節律之冠": [
+      "shop/held_rhythm.png",
+      "shop/held_rhythm_idle.png"
+    ],
+    "孤行之冠": [
+      "shop/held_solitary.png",
+      "shop/held_solitary_idle.png"
     ]
   }
 }

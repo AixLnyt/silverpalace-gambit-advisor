@@ -1,5 +1,7 @@
 from app.informants import InformantInventory
 from core.vision.shop import ShopOffer, ShopReading
+from brain.rules import load_items, load_rules
+from tools.advisor import scoring_effects_known
 
 
 def reading(names, used, held=()):
@@ -34,6 +36,12 @@ def test_duel_counter_requires_a_known_name_after_restart():
     assert inventory.observe_duel(1, ()) == () and not inventory.complete
     assert inventory.observe_duel(1, ("偶合之冠",)) == ("偶合之冠",)
     assert inventory.complete
+
+
+def test_recognized_growth_crowns_remain_fail_closed_for_scoring():
+    items = load_items(load_rules())
+    assert not scoring_effects_known(({"effects": []},))
+    assert scoring_effects_known((items["even_steven"], items["trade"]))
 
 
 def test_exact_icon_recovers_inventory_and_empty_counter_clears_it():

@@ -4,11 +4,11 @@
 
 [← Back to project home](../README.en.md)
 
-Updated: 2026-12-22. This page summarizes user-facing status. Detailed vision experiments, development handoffs and raw observations remain local and are not published in the public repository.
+Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision experiments, development handoffs and raw observations remain local and are not published in the public repository.
 
 ## Verification
 
-- Full suite: **565 passed, 5 skipped, 2 xfailed**.
+- Full suite: **567 passed, 5 skipped, 2 xfailed**.
 - Two xfails: FIVE／FLUSH_FIVE still lack real observations.
 - Same-round tracking remained available for all 1,689 stable replay observations. Five of six unique discard decisions adopted rule-invariant sampled indices; one retained its original advice.
 - All 28/28 latest desk-side frames read reroll cost 4 and recommend reroll; the read-only live advisor displayed the same recommendation. A second 28/28 post-reroll set reads balance 19 and cost 5, then recommends next round.
@@ -25,6 +25,7 @@ Updated: 2026-12-22. This page summarizes user-facing status. Detailed vision ex
 - Play/discard advice whose result is invariant across every still-possible rule.
 - Conservative purchase advice with an empty informant inventory; purchases and round transitions remain manual.
 - Held-icon recognition, cross-screen inventory recovery and +4 credibility per scoring even card for 偶合之冠.
+- Held-icon and multi-slot inventory recognition for 雙射、節律、孤行之冠; their unknown accumulated growth still excludes them from scoring advice.
 
 ## Remaining work
 
