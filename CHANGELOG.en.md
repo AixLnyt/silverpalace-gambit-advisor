@@ -21,6 +21,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Do not recommend 雙射之冠、苦修、儲君之冠 in the shop until their required state is visible.
 - Fixed hand-type bonuses for 鏡中、流淌、同樂、三位之冠 and the distinct-rank bonus for 相衝突集.
 - Four-card straights/flushes, one-gap straights, and all-cards-as-persons modifiers.
+- Odd, even and person-card retriggers.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 

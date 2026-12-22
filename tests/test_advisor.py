@@ -124,6 +124,26 @@ def test_hand_recognition_modifiers(item_id, specs, expected_type, expected):
     assert result.score == expected
 
 
+@pytest.mark.parametrize(("item_id", "rank", "expected"), [
+    ("odd_retrigger", 3, 84),
+    ("even_retrigger", 2, 76),
+])
+def test_rank_retrigger_modifiers(item_id, rank, expected):
+    items = load_items(load_rules())
+    result = advise(cards((rank, 0), (rank, 1), (6 if rank != 6 else 7, 2)),
+                    load_rules(), context(), informants=[items[item_id]])
+    assert result.status == "ok" and result.score == expected
+
+
+def test_person_retrigger_modifier():
+    rules = load_rules()
+    rules["verified_variants"]["court_pip"] = 10
+    items = load_items(rules)
+    result = advise(cards((13, 0), (13, 1), (6, 2)), rules, context(),
+                    informants=[items["encore"]])
+    assert result.status == "ok" and result.score == 100
+
+
 def test_all_persons_modifier():
     items = load_items(load_rules())
     hand = cards((2, 0), (2, 1), (6, 2))
