@@ -56,7 +56,7 @@ def choose_action(hand: list[Card], rules: dict, context: TurnContext,
     for n in range(1, min(limit, len(hand)) + 1):
         for indices in combinations(range(len(hand)), n):
             played = [hand[i] for i in indices]
-            hand_type, scored = detect_hand(played, rules)
+            hand_type, scored = detect_hand(played, rules, informants)
             try:
                 result = evaluate_play(
                     played, scored, hand_type, level, list(informants), rules,

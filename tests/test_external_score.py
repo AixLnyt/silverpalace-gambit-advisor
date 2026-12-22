@@ -25,7 +25,7 @@ def no_pips_rules(**overrides):
 
 
 def score_detected(played, informants, rules, **kwargs):
-    hand_type, scored = detect_hand(played, rules)
+    hand_type, scored = detect_hand(played, rules, informants)
     return score(played, scored, hand_type, 1, informants, rules, **kwargs)
 
 
