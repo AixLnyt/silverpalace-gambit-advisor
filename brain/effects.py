@@ -9,6 +9,10 @@ def _match(when: dict, ctx: dict) -> bool:
         return False
     if "unscored_eq" in when and ctx["unscored"] != when["unscored_eq"]:
         return False
+    if "scored_eq" in when and ctx["scored_count"] != when["scored_eq"]:
+        return False
+    if "discards_left_min" in when and ctx["discards_left"] < when["discards_left_min"]:
+        return False
     if "variant" in when:
         for k, v in when["variant"].items():
             if ctx["variants"].get(k) != v:
