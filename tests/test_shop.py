@@ -167,8 +167,10 @@ def test_jpeg_degradation_still_reads_the_live_shop():
 def test_shop_policy_blocks_missing_context_duplicates_and_unaffordable_offers():
     reading = read(load_fixture())
     assert advise_shop(replace(reading, money=None)).status == "blocked_context"
-    assert advise_shop(replace(reading, informants_used=1)).status == "no_recommendation"
-    assert advise_shop(replace(reading, informants_used=5)).status == "no_recommendation"
+    informant_only = tuple(replace(offer, name="其他商品") if offer.name == "溢流" else offer
+                           for offer in reading.offers)
+    assert advise_shop(replace(reading, offers=informant_only, informants_used=1)).status == "no_recommendation"
+    assert advise_shop(replace(reading, offers=informant_only, informants_used=5)).status == "no_recommendation"
     insufficient = advise_shop(replace(reading, money=3))
     assert insufficient.kind == "next" and insufficient.index == 5
     assert shop_presentation(insufficient).highlights[0].label == "下一回合"
@@ -202,6 +204,14 @@ def test_default_lagers_remain_purchasable_with_nonempty_informant_slots():
             assert decision.kind == "buy" and decision.name == name
 
 
+def test_money_doubling_seal_requires_positive_net_gain():
+    reading = read(load_fixture())
+    offers = (replace(reading.offers[0], name="溢流", cost=4), *reading.offers[1:])
+    profitable = replace(reading, offers=offers, informants_used=5, money=57)
+    assert advise_shop(profitable).kind == "buy"
+    assert advise_shop(replace(profitable, money=8)).kind != "buy"
+
+
 def test_shop_policy_uses_reviewed_priority_and_low_priority_reserve():
     reading = read(load_fixture())
     offers = tuple(replace(offer, name=name) for offer, name in zip(
@@ -210,7 +220,9 @@ def test_shop_policy_uses_reviewed_priority_and_low_priority_reserve():
     assert advise_shop(prioritized).index == 2
 
     cheap = tuple(replace(offer, name="順與從", cost=5)
-                  for offer in reading.offers[:1]) + reading.offers[1:]
+                  for offer in reading.offers[:1]) + tuple(
+                      replace(offer, name="其他商品") if offer.name == "溢流" else offer
+                      for offer in reading.offers[1:])
     assert advise_shop(replace(reading, offers=cheap, money=9)).kind == "next"
     assert advise_shop(replace(reading, offers=cheap, money=10)).index == 0
 

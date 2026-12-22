@@ -46,7 +46,7 @@ REROLL_MIN_MONEY = 23  # Reviewed external shop strategy threshold.
 REROLL_INDEX = 4
 NEXT_ROUND_INDEX = 5
 LAGER_NAMES = frozenset({"琥珀拉格", "雙料拉格"})
-SEAL_NAMES = frozenset({"賦權", "升格", "威懾", "矯飾", "取悅"})
+SEAL_NAMES = frozenset({"賦權", "升格", "威懾", "矯飾", "取悅", "溢流"})
 
 
 @dataclass(frozen=True)
@@ -69,6 +69,10 @@ def advise_shop(reading: ShopReading) -> ShopDecision:
     candidates = []
     for offer in reading.offers:
         weight = SHOP_WEIGHTS.get(offer.name or "", 0)
+        # Hermit-style money doubling is profitable even at its unknown cap only
+        # when the currently visible money exceeds twice the purchase price.
+        if offer.name == "溢流" and offer.cost is not None:
+            weight = 8 if reading.money > 2 * offer.cost else 0
         if weight < MIN_WEIGHT or offer.cost is None:
             continue
         # Inventory names are not recognized yet. Until then, recommend an
