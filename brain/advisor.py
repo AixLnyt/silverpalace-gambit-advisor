@@ -2,7 +2,8 @@
 
 Unlike LIVE's all-or-nothing gate, this module can recommend a basic play when every
 still-possible rule assignment agrees on its hand type, score and best-play status.
-It never performs input and never uses CANDIDATE's unsourced-hand/item escape hatch.
+It never performs input and never uses CANDIDATE's unsourced-hand escape hatch.
+Implemented item effects may be evaluated; unimplemented effects still fail closed.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from brain.live_policy import TurnContext
 from brain.schema import ENUMS
 from brain.score import detect_hand
 
-ADVISOR = DataPolicy(require_verified_variants=False)
+ADVISOR = DataPolicy(require_verified_items=False, require_verified_variants=False)
 _VARIANT_VALUES = {
     "pips_add_to_chuanwen": (False, True),
     "court_pip": tuple(range(14)),

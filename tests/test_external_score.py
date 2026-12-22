@@ -81,7 +81,7 @@ def test_per_suit_card_effect_requires_a_suit_condition():
         prepare_items(data, RULES)
 
 
-@pytest.mark.parametrize("item_id", ["blood_rose_crown", "last_stand"])
+@pytest.mark.parametrize("item_id", ["blood_rose_crown", "last_stand", "even_steven"])
 def test_external_differential_items_remain_live_blocked(item_id):
     assert ITEMS[item_id]["verified_in_game"] is False
     rules = no_pips_rules()

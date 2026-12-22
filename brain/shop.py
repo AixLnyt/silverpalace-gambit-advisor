@@ -2,8 +2,8 @@
 
 Weights come from the reviewed external candidate model and are limited to
 informants whose current Lua effects were also checked. They guide only the
-first purchase into a confirmed empty inventory; held-informant scoring remains
-a separate integration gate.
+first purchase into a confirmed empty inventory. Held scoring is integrated only
+for specifically recognized/evaluated items, currently 偶合之冠.
 """
 from __future__ import annotations
 

@@ -13,6 +13,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Same-round full-hand tracking and rule-invariant sampled discard advice when the exact remaining deck is available.
 - Complete desk-side informant/lager catalog, unknown-name OCR and conservative purchase advice.
 - Dynamic desk-side reroll-cost recognition and reroll/next-round advice when no purchase is recommended; default lagers no longer require empty informant slots.
+- Desk-side/duel held-icon recognition, purchase-name tracking and scoring-even-card credibility bonuses for 偶合之冠.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 
@@ -20,9 +21,10 @@ This file records public feature, documentation and usage changes. The format fo
 
 - Retry ambiguous whole-line OCR for short desk-side names in single-word mode, while still requiring a unique catalog match.
 - Add the real small-font digit in post-reroll balance 19; all 28 new frames now read balance 19 and reroll cost 5, then recommend next round.
+- Add the real small-font digit in balance 16 after buying 孤獨拉格, and fix a readiness-object type error in the card tracker.
 
 ### Security
 
 - No mouse or keyboard input; the overlay hides automatically outside the game.
-- Card advice stops for incomplete recognition, ambiguous rules or held informants.
+- Card advice stops for incomplete recognition, ambiguous rules or unrecognized/unsupported held informants.
 - Internal handoffs, experiment reports, captures and logs are excluded from public releases.

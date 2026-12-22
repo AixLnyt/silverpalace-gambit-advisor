@@ -1,6 +1,8 @@
 {
   "version": "0.4-unverified",
   "informants": [
+    { "id": "even_steven", "name": "偶合之冠", "source": "alt3ri-lua+live-tooltip", "verified_in_game": false,
+      "effects": [{ "when": {}, "add_cr_per_scored_even_card": 4 }] },
     { "id": "blood_rose_crown", "name": "血薔之冠", "source": "bpl920118", "verified_in_game": false,
       "effects": [{ "when": { "scored_suit": 0 }, "add_cr_per_scored_suit_card": 3 }] },
     { "id": "conspiracy", "name": "同謀", "source": "bpl920118", "verified_in_game": false,

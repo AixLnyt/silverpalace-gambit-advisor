@@ -55,9 +55,9 @@
 | Desk-side service | Four informant/lager options, Secret Clue prices, current Secret Clue balance and informant capacity; catalog-constrained OCR for unknown names | ✅ Fixed Traditional Chinese layout |
 | Purchase advice | Conservative advice for 19 effect-reviewed informants and two default lagers; lagers do not require empty informant slots | 🚧 Conservative priorities |
 | Reroll/next round | Uses the 23-clue threshold and dynamic reroll cost when no purchase is recommended | ✅ Fixed Traditional Chinese layout |
-| Fail-closed behavior | No card markers for incomplete recognition, ambiguous rules or held informants | ✅ |
+| Fail-closed behavior | No card markers for incomplete recognition, ambiguous rules or unrecognized/unsupported held informants | ✅ |
 | Read-only overlay | Click-through, hidden outside the game, no mouse or keyboard input | ✅ |
-| Held-informant scoring | Requires persistent informant recognition and run-state tracking | ❌ |
+| Held-informant scoring | Held recognition, cross-screen recovery and scoring-even-card bonuses for 偶合之冠 | 🚧 Other informants need real samples |
 | Automatic play/purchases | This is a teaching advisor, not an automation script | ❌ |
 
 ## Quick start

@@ -8,10 +8,11 @@ Updated: 2026-12-22. This page summarizes user-facing status. Detailed vision ex
 
 ## Verification
 
-- Full suite: **502 passed, 5 skipped, 2 xfailed**.
+- Full suite: **514 passed, 5 skipped, 2 xfailed**.
 - Two xfails: FIVE／FLUSH_FIVE still lack real observations.
 - Same-round tracking remained available for all 1,689 stable replay observations. Five of six unique discard decisions adopted rule-invariant sampled indices; one retained its original advice.
 - All 28/28 latest desk-side frames read reroll cost 4 and recommend reroll; the read-only live advisor displayed the same recommendation. A second 28/28 post-reroll set reads balance 19 and cost 5, then recommends next round.
+- After purchasing 偶合之冠, all 72 desk-side and 60 duel frames read its held name and 1/5 inventory. The name survives an advisor restart; live advice correctly selected J/J/7/7 two pair for 148.
 - Original desk-side recording: all 28/28 frames read four informant/lager options, their Secret Clue prices, the current balance of 57 Secret Clues and 0/5 informants correctly, retaining the 二進之冠 recommendation.
 - Second desk-side recording: all 28/28 frames read 孤獨拉格, 生息 and 衰變, their prices, 23 Secret Clues and the 0/5 informant inventory correctly.
 - Live gameplay verified play/discard rectangles, click-through behavior, foreground-based hiding and the Chinese explanation panel.
@@ -23,17 +24,18 @@ Updated: 2026-12-22. This page summarizes user-facing status. Detailed vision ex
 - Hand, HUD score/target, play/discard counters, desk-side informants/lagers and their Secret Clue prices.
 - Play/discard advice whose result is invariant across every still-possible rule.
 - Conservative purchase advice with an empty informant inventory; purchases and round transitions remain manual.
+- Held-icon recognition, cross-screen inventory recovery and +4 credibility per scoring even card for 偶合之冠.
 
 ## Remaining work
 
-1. Held-informant recognition, run-state tracking and informant-effect scoring.
+1. Held-icon recognition, run-state tracking and effect scoring for the remaining informants.
 2. More hand sizes, selection layouts, resolutions and game languages.
 3. Real cases for rare hands, special scoring rules and remaining informants/lagers.
-4. Additional nonempty-inventory purchases and held-informant recognition.
+4. Additional nonempty-inventory purchase policies.
 5. Automatic clicking and play are not current project goals.
 
 ## Safety boundary
 
-Card advice stops when recognition is incomplete, rule results are uncertain or held informants are detected. Desk-side OCR runs only after an independent screen marker matches and image templates do not recognize a name. No purchase is recommended unless the name has a unique informant/lager catalog match.
+Card advice stops when recognition is incomplete, rule results are uncertain, or unrecognized/unsupported held informants are detected. Desk-side OCR runs only after an independent screen marker matches and image templates do not recognize a name. No purchase is recommended unless the name has a unique informant/lager catalog match.
 
 External projects and data sources are listed respectively under [related project](../README.en.md#related-project) and [data sources and acknowledgements](../README.en.md#data-sources-and-acknowledgements).
