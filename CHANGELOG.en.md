@@ -18,6 +18,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Hand-type, exact scored-card-count and remaining-discard effects for 孿生、默契、二進、飽和集、窮途之冠、親與愛及順與從.
 - Per-scored-K/Q credibility multipliers for 加冕.
 - All-played-card scoring for 輻射, merged suit groups for 同盟, and dynamic nine-card readiness for 特權.
+- Do not recommend 雙射之冠、苦修、儲君之冠 in the shop until their required state is visible.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 
