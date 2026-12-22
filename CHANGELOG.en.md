@@ -20,6 +20,7 @@ This file records public feature, documentation and usage changes. The format fo
 - All-played-card scoring for 輻射, merged suit groups for 同盟, and dynamic nine-card readiness for 特權.
 - Do not recommend 雙射之冠、苦修、儲君之冠 in the shop until their required state is visible.
 - Fixed hand-type bonuses for 鏡中、流淌、同樂、三位之冠 and the distinct-rank bonus for 相衝突集.
+- Four-card straights/flushes, one-gap straights, and all-cards-as-persons modifiers.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 

@@ -112,6 +112,26 @@ def test_conditional_item_effects_do_not_trigger_outside_their_conditions(item_i
     assert result.score == baseline.score
 
 
+@pytest.mark.parametrize(("item_id", "specs", "expected_type", "expected"), [
+    ("tolerance", [(2, 0), (3, 1), (4, 2), (5, 3)], "STRAIGHT", 216),
+    ("tolerance", [(2, 0), (3, 0), (4, 0), (9, 0)], "FLUSH", 408),
+    ("shortcut", [(2, 0), (3, 1), (4, 2), (6, 0), (7, 3)], "STRAIGHT", 248),
+])
+def test_hand_recognition_modifiers(item_id, specs, expected_type, expected):
+    items = load_items(load_rules())
+    result = advise(cards(*specs), load_rules(), context(), informants=[items[item_id]])
+    assert result.status == "ok" and result.hand_type == expected_type
+    assert result.score == expected
+
+
+def test_all_persons_modifier():
+    items = load_items(load_rules())
+    hand = cards((2, 0), (2, 1), (6, 2))
+    result = advise(hand, load_rules(), context(),
+                    informants=[items["crowd_portrait"], items["debut"]])
+    assert result.status == "ok" and result.score == 476
+
+
 def test_exactly_two_scored_effect_does_not_trigger_on_three():
     hand = cards((7, 0), (7, 1), (7, 2))
     rules = load_rules()

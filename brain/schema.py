@@ -37,7 +37,7 @@ EFFECT_KEYS = {"when", "add_cw", "add_cr", "add_cw_per_unscored",
                "add_cr_per_scored_suit_card", "add_cr_per_scored_even_card",
                "add_cw_per_scored_odd_card", "mul_cw", "mul_cr",
                "mul_cr_per_scored_rank", "mul_total", "score_all_played",
-               "merge_suits", "hand_size_bonus", "chance"}
+               "merge_suits", "short_straight_flush", "straight_gap", "all_persons", "hand_size_bonus", "chance"}
 
 
 def validate_rules(rules: dict) -> None:
