@@ -180,9 +180,9 @@ def test_shop_policy_blocks_missing_context_duplicates_and_unaffordable_offers()
 
 
 @pytest.mark.parametrize("name", [
-    "雙射之冠", "節儉", "加冕", "苦修", "同盟", "窮途之冠", "孿生之冠",
+    "節儉", "加冕", "同盟", "窮途之冠", "孿生之冠",
     "最後一戰", "飽和集", "同謀", "輻射", "親與愛", "特權", "上流階層",
-    "儲君之冠", "順與從", "雙子之冠", "默契之冠", "琥珀拉格", "雙料拉格",
+    "順與從", "雙子之冠", "默契之冠", "琥珀拉格", "雙料拉格",
 ])
 def test_reviewed_catalog_offers_are_purchasable_into_empty_inventory(name):
     reading = read(load_fixture())
@@ -207,9 +207,9 @@ def test_shop_policy_uses_reviewed_priority_and_low_priority_reserve():
     offers = tuple(replace(offer, name=name) for offer, name in zip(
         reading.offers, ("儲君之冠", "雙射之冠", "二進之冠", "其他商品")))
     prioritized = replace(reading, offers=offers)
-    assert advise_shop(prioritized).index == 1
+    assert advise_shop(prioritized).index == 2
 
-    cheap = tuple(replace(offer, name="儲君之冠", cost=5)
+    cheap = tuple(replace(offer, name="順與從", cost=5)
                   for offer in reading.offers[:1]) + reading.offers[1:]
     assert advise_shop(replace(reading, offers=cheap, money=9)).kind == "next"
     assert advise_shop(replace(reading, offers=cheap, money=10)).index == 0

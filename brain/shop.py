@@ -13,11 +13,9 @@ from typing import Optional
 from core.vision.shop import ShopReading
 
 SHOP_WEIGHTS = {
-    "雙射之冠": 16,
     "節儉": 14,
     "二進之冠": 13,
     "加冕": 13,
-    "苦修": 13,
     "同盟": 12,
     "窮途之冠": 12,
     "孿生之冠": 11,
@@ -28,7 +26,6 @@ SHOP_WEIGHTS = {
     "親與愛": 9,
     "特權": 9,
     "上流階層": 9,
-    "儲君之冠": 8,
     "順與從": 8,
     "雙子之冠": 8,
     "默契之冠": 8,
