@@ -205,9 +205,10 @@ def test_flush_five_tier():
 def test_strict_raises_on_stub():
     c = cards(PAIR5)
     ht, sc = detect_hand(c, rules())
-    score(c, sc, ht, 1, [INF["higher_education"]], rules())
+    stub = {"id": "stub", "effects": []}
+    score(c, sc, ht, 1, [stub], rules())
     with pytest.raises(ValueError):
-        score(c, sc, ht, 1, [INF["higher_education"]], rules(), strict=True)
+        score(c, sc, ht, 1, [stub], rules(), strict=True)
 
 
 def test_scored_must_be_subset():
@@ -500,10 +501,11 @@ def test_live_blocks_unverified_item():
 
 def test_live_blocks_stub_informant_even_if_marked_verified():
     r = vrules()
+    stub = {"id": "stub", "effects": [], "verified_in_game": True}
     with pytest.raises(ValueError, match="unimplemented"):
-        _eval(r, inf=[vitem("higher_education")])
-    assert _eval(r, inf=[vitem("higher_education")], policy=DataPolicy(
-        strict_stubs=False)).total == 60
+        _eval(r, inf=[stub])
+    relaxed = DataPolicy(strict_stubs=False)
+    assert _eval(r, inf=[stub], policy=relaxed).total == 60
 
 
 def test_decision_path_requires_context_arguments():

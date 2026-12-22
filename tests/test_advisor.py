@@ -83,6 +83,13 @@ def test_reviewed_conditional_item_effects(item_id, specs, expected):
     assert result.status == "ok" and result.score == expected
 
 
+def test_hand_level_scaling_item_effect():
+    items = load_items(load_rules())
+    hand = cards((7, 0), (7, 1), (6, 2))
+    result = advise(hand, load_rules(), context(), informants=[items["higher_education"]])
+    assert result.status == "ok" and result.score == 118
+
+
 def test_discard_threshold_item_effect():
     hand = cards((7, 0), (7, 1), (6, 2))
     item = load_items(load_rules())["poor_crown"]

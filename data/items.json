@@ -37,6 +37,8 @@
       "effects": [{ "when": { "hand_in": ["THREE"] }, "add_cw": 80 }] },
     { "id": "unique_ranks", "name": "相衝突集", "source": "alt3ri-lua+localization", "verified_in_game": false,
       "effects": [{ "when": { "scored_unique_min": 2 }, "add_cw": 60 }] },
+    { "id": "higher_education", "name": "高等教育", "source": "alt3ri-lua+localization", "verified_in_game": false,
+      "effects": [{ "when": {}, "add_cw_per_hand_level": 15 }] },
     { "id": "pair_chips_crown", "name": "孿生之冠", "source": "alt3ri-lua+localization", "verified_in_game": false,
       "effects": [{ "when": { "hand_in": ["@pairish"] }, "add_cw": 50 }] },
     { "id": "two_pair_chips_crown", "name": "默契之冠", "source": "alt3ri-lua+localization", "verified_in_game": false,
@@ -89,8 +91,6 @@
         { "when": { "hand_in": ["@pairish"], "variant": { "traitor_pair_mode": "replace" } }, "mul_cw": 0.25 }
       ] },
     { "id": "luck_crown", "name": "幸運之冠", "source": "bpl920118", "verified_in_game": false,
-      "effects": [{ "when": {}, "chance": { "p": 0.25, "add_cr": 3 } }] },
-    { "id": "higher_education", "name": "高等教育", "source": "bpl920118", "verified_in_game": false,
-      "effects": [] }
+      "effects": [{ "when": {}, "chance": { "p": 0.25, "add_cr": 3 } }] }
   ]
 }

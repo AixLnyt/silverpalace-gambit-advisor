@@ -85,6 +85,7 @@ def score(played, scored, hand_type, level, informants, rules, *,
                 else len(played) - len(scored))
     ctx = {
         "hand_type": hand_type,
+        "hand_level": level,
         "scored_suits": {c.suit for c in scored},
         "scored_suit_counts": scored_suit_counts,
         "scored_rank_counts": Counter(c.rank for c in scored),
