@@ -29,13 +29,14 @@ REQUIRED_RULE_KEYS = {
 REQUIRED_HAND_KEYS = {"base", "mult", "lvl_cw", "lvl_cr", "tier", "sourced",
                       "lvl_sourced"}
 
-WHEN_KEYS = {"hand_in", "scored_suit", "scored_person", "unscored_eq",
+WHEN_KEYS = {"hand_in", "scored_suit", "scored_person", "scored_rank", "unscored_eq",
              "scored_eq", "plays_left_eq", "discards_left_min", "variant"}
 EFFECT_KEYS = {"when", "add_cw", "add_cr", "add_cw_per_unscored",
                "add_cw_per_discard_left", "add_cw_per_scored_person",
                "add_cr_per_informant", "add_cr_per_scored_person",
                "add_cr_per_scored_suit_card", "add_cr_per_scored_even_card",
-               "add_cw_per_scored_odd_card", "mul_cw", "mul_cr", "mul_total", "chance"}
+               "add_cw_per_scored_odd_card", "mul_cw", "mul_cr",
+               "mul_cr_per_scored_rank", "mul_total", "chance"}
 
 
 def validate_rules(rules: dict) -> None:
@@ -120,6 +121,10 @@ def prepare_items(data: dict, rules: dict) -> dict:
                     and "scored_suit" not in when):
                 raise ValueError(
                     f"{inf['id']}: add_cr_per_scored_suit_card needs scored_suit")
+            if ("mul_cr_per_scored_rank" in ef
+                    and "scored_rank" not in when):
+                raise ValueError(
+                    f"{inf['id']}: mul_cr_per_scored_rank needs scored_rank")
             if "hand_in" in when:
                 when["hand_in"] = expand_hand_groups(when["hand_in"], rules, inf["id"])
                 if bad := set(when["hand_in"]) - hands:

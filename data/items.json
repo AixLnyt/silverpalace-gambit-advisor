@@ -41,6 +41,11 @@
       "effects": [{ "when": { "scored_eq": 5 }, "add_cr": 4 }] },
     { "id": "poor_crown", "name": "窮途之冠", "source": "alt3ri-lua+localization", "verified_in_game": false,
       "effects": [{ "when": { "discards_left_min": 2 }, "add_cr": 15 }] },
+    { "id": "coronation", "name": "加冕", "source": "alt3ri-lua+localization", "verified_in_game": false,
+      "effects": [
+        { "when": { "scored_rank": 12 }, "mul_cr_per_scored_rank": 2.0 },
+        { "when": { "scored_rank": 13 }, "mul_cr_per_scored_rank": 2.0 }
+      ] },
     { "id": "discard_crown", "name": "棄子之冠", "source": "bpl920118", "verified_in_game": false,
       "effects": [{ "when": {}, "add_cw_per_unscored": 20 }] },
     { "id": "thrift", "name": "節儉", "source": "bpl920118", "verified_in_game": false,
