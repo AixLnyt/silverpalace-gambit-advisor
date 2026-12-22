@@ -1,9 +1,10 @@
 import pytest
 
 from brain.advisor import advise
+from brain.effects import hand_size
 from brain.live_policy import TurnContext
 from brain.rules import load_items, load_rules
-from brain.score import Card, score
+from brain.score import Card, detect_hand, score
 
 
 def cards(*specs):
@@ -110,6 +111,42 @@ def test_exactly_two_scored_effect_does_not_trigger_on_three():
     result = score(hand, hand, "THREE", 1, [item], rules,
                    plays_left=2, discards_left=1, strict=True)
     assert result.total == baseline.total
+
+
+def test_juggler_increases_the_expected_complete_hand_by_one():
+    item = load_items(load_rules())["juggler"]
+    assert hand_size(8, [item]) == 9
+    assert hand_size(None, [item]) is None
+
+
+@pytest.mark.parametrize("suits", [((0, 0, 0, 3, 3)), ((1, 1, 2, 2, 2))])
+def test_blurred_suits_merges_only_the_two_documented_suit_pairs(suits):
+    hand = cards(*zip((2, 4, 6, 8, 10), suits))
+    rules = load_rules()
+    item = load_items(rules)["blurred_suits"]
+    assert detect_hand(hand, rules)[0] == "HIGH"
+    hand_type, scored = detect_hand(hand, rules, [item])
+    assert hand_type == "FLUSH"
+    assert set(scored) == set(hand)
+
+
+def test_blurred_suits_does_not_merge_across_the_two_groups():
+    hand = cards((2, 0), (4, 0), (6, 0), (8, 1), (10, 1))
+    rules = load_rules()
+    item = load_items(rules)["blurred_suits"]
+    assert detect_hand(hand, rules, [item])[0] == "HIGH"
+
+
+def test_splash_scores_every_played_card_without_changing_the_hand_type():
+    played = cards((7, 0), (7, 1), (6, 2))
+    scoring_pair = played[:2]
+    rules = load_rules()
+    item = load_items(rules)["splash"]
+    baseline = score(played, played, "PAIR", 1, [], rules,
+                     plays_left=2, discards_left=1, strict=True)
+    result = score(played, scoring_pair, "PAIR", 1, [item], rules,
+                   plays_left=2, discards_left=1, strict=True)
+    assert result == baseline
 
 
 @pytest.mark.parametrize(("rank", "multiplier"), [(12, 4), (13, 4), (11, 1)])

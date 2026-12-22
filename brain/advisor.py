@@ -131,7 +131,7 @@ def advise(hand, rules: dict, context: TurnContext, informants=(), level: int = 
             values = []
             for possible in _possible_rules(rules):
                 try:
-                    hand_type, scored = detect_hand(played, possible)
+                    hand_type, scored = detect_hand(played, possible, informants)
                     result = evaluate_play(
                         played, scored, hand_type, level, list(informants), possible,
                         plays_left=context.plays_left, discards_left=context.discards_left,

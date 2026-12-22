@@ -50,6 +50,13 @@ def _deltas(ef: dict, ctx: dict, n_inf: int):
             mul_cr, ef.get("mul_total", 1.0))
 
 
+def hand_size(base, informants):
+    if base is None:
+        return None
+    return base + sum(ef.get("hand_size_bonus", 0)
+                      for inf in informants for ef in inf.get("effects", []))
+
+
 def apply(informants, ctx, acc, *, order="grouped", strict=False) -> None:
     for inf in informants:
         if not inf["effects"]:

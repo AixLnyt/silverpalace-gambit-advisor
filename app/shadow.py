@@ -9,6 +9,7 @@ from pathlib import Path
 from app.card_tracker import RoundCardTracker
 from app.readiness import assess_readiness
 from brain.advisor import advise
+from brain.effects import hand_size
 from brain.live_policy import TurnContext, choose_action
 from brain.score import Card
 from core.vision.counters import CounterDigitLibrary, read_counters
@@ -25,7 +26,7 @@ class ShadowSession:
                  expected_hand_size: int | None = 8, settle: bool = False,
                  require_idle_panel: bool = False, tutorial: bool = False):
         # expected_hand_size：決策輸入必須是完整手牌（出牌後、補牌前會短暫少牌）；
-        #   持有「手牌上限」類知情者時請傳 None 並自行處理。
+        #   持有「手牌上限」類知情者時會依其效果動態調整。
         # settle：要求連續兩次 analyze() 的手牌、HUD、計數完全相同才放行（即時迴圈請開啟）。
         # require_idle_panel：中央面板有數字（選牌預覽或計分動畫）時不放行。
         self.expected_hand_size = expected_hand_size
@@ -44,6 +45,7 @@ class ShadowSession:
 
     def analyze(self, canvases, context: TurnContext | None = None,
                 source: dict | None = None, *, informants=()) -> dict:
+        informants = tuple(informants)
         readings = [read_hand(canvas, self.rank_lib) for canvas in canvases]
         vote = vote_hand(readings)
         panel_frames = [read_panel(c, self.digit_lib) for c in canvases]
@@ -83,7 +85,7 @@ class ShadowSession:
             reached_readiness = True
             readiness, self._prev_signature = assess_readiness(
                 vote, hud_frames=hud_frames, counter_frames=counter_frames, panel=panel,
-                expected_hand_size=self.expected_hand_size,
+                expected_hand_size=hand_size(self.expected_hand_size, informants),
                 previous_signature=self._prev_signature, settle=self.settle,
                 require_idle_panel=self.require_idle_panel)
             if not readiness.ready:

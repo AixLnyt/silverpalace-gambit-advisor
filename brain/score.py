@@ -52,6 +52,9 @@ def score(played, scored, hand_type, level, informants, rules, *,
         raise ValueError("too many played cards")
     if not set(scored) <= set(played):
         raise ValueError("scored must be subset of played")
+    if any(ef.get("score_all_played")
+           for inf in informants for ef in inf.get("effects", [])):
+        scored = played
 
     h = rules["hands"][hand_type]
     lv = max(level - 1, 0)
@@ -121,17 +124,21 @@ def _take(cards, ranks):
     return picked
 
 
-def _detect_hand_uncached(cards, rules):
+def _detect_hand_uncached(cards, rules, merge_suits=False):
     if not cards:
         raise ValueError("no cards")
     if len(cards) > rules["limits"]["max_play_cards"]:
         raise ValueError(f"{len(cards)} cards > max_play_cards")
     dup = rules["variants"]["deck_allows_duplicates"]
     ranks = Counter(c.rank for c in cards)
-    suits = Counter(c.suit for c in cards)
+    def effective_suit(card):
+        if merge_suits:
+            return card.suit in {1, 2}
+        return card.suit
+    suits = Counter(effective_suit(c) for c in cards)
     counts = sorted(ranks.values(), reverse=True)
     top_suit, top_suit_n = suits.most_common(1)[0]
-    flush_cards = [c for c in cards if c.suit == top_suit]
+    flush_cards = [c for c in cards if effective_suit(c) == top_suit]
     wheel = rules["variants"]["allow_wheel_straight"]
     flush_ranks = straight_window([c.rank for c in flush_cards], wheel)
     straight_ranks = straight_window([c.rank for c in cards], wheel)
@@ -167,7 +174,7 @@ def _detect_hand_uncached(cards, rules):
 
 @lru_cache(maxsize=65536)
 def _detect_hand_cached(cards, max_play_cards, ace_pip, court_pip,
-                        allow_duplicates, allow_wheel):
+                        allow_duplicates, allow_wheel, merge_suits):
     # Hand detection depends only on these values, not on the other scoring
     # variants. Sharing it is important when the advisor checks every variant.
     rules = {
@@ -177,14 +184,16 @@ def _detect_hand_cached(cards, max_play_cards, ace_pip, court_pip,
                      "deck_allows_duplicates": allow_duplicates,
                      "allow_wheel_straight": allow_wheel},
     }
-    hand_type, scored = _detect_hand_uncached(cards, rules)
+    hand_type, scored = _detect_hand_uncached(cards, rules, merge_suits)
     return hand_type, tuple(scored)
 
 
-def detect_hand(cards, rules):
+def detect_hand(cards, rules, informants=()):
+    merge_suits = any(ef.get("merge_suits")
+                      for inf in informants for ef in inf.get("effects", []))
     hand_type, scored = _detect_hand_cached(
         tuple(cards), rules["limits"]["max_play_cards"],
         rules["deck"]["ace_pip"], rules["variants"]["court_pip"],
         rules["variants"]["deck_allows_duplicates"],
-        rules["variants"]["allow_wheel_straight"])
+        rules["variants"]["allow_wheel_straight"], merge_suits)
     return hand_type, list(scored)
