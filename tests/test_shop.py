@@ -76,6 +76,28 @@ def test_unknown_titles_can_use_catalog_constrained_ocr():
     assert [offer.name for offer in reading.offers] == ["二進之冠", "奇巧之冠", "五月拉格", "溢流"]
 
 
+def test_ocr_retries_single_word_mode_after_an_ambiguous_line_read(monkeypatch):
+    from core.vision.shop_ocr import ShopTitleOCR
+
+    calls = []
+
+    class Completed:
+        returncode = 0
+
+        def __init__(self, text):
+            self.stdout = text.encode("utf-8")
+
+    def fake_run(command, **kwargs):
+        psm = command[command.index("--psm") + 1]
+        calls.append(psm)
+        return Completed("衣變" if psm == "7" else "衰變")
+
+    monkeypatch.setattr("core.vision.shop_ocr.subprocess.run", fake_run)
+    ocr = ShopTitleOCR({"衰變", "裂變", "嬗變"}, executable="tesseract")
+    assert ocr.read(np.zeros((36, 220, 3), np.uint8)) == "衰變"
+    assert calls == ["7", "8"]
+
+
 def test_catalog_has_all_effect_records_and_ocr_repairs_only_unique_near_matches():
     import json
     catalog = json.loads((LANG / "shop_catalog.json").read_text(encoding="utf-8"))
