@@ -56,16 +56,23 @@ class ShopTitleOCR:
         ok, encoded = cv2.imencode(".png", image)
         result = None
         if ok:
-            try:
-                process = subprocess.run(
-                    [self.executable, "stdin", "stdout", "-l", "chi_tra", "--psm", "7"],
-                    input=encoded.tobytes(), stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL, timeout=2, check=False)
+            # PSM 7 handles full offer names, but can merge strokes in short names.
+            # Retry an unmatched/ambiguous result as a single word (PSM 8) rather
+            # than accepting one of several equidistant catalog names.
+            for psm in ("7", "8"):
+                try:
+                    process = subprocess.run(
+                        [self.executable, "stdin", "stdout", "-l", "chi_tra",
+                         "--psm", psm],
+                        input=encoded.tobytes(), stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL, timeout=2, check=False)
+                except (OSError, subprocess.SubprocessError):
+                    continue
                 if process.returncode == 0:
                     text = process.stdout.decode("utf-8", errors="replace")
                     result = match_shop_title(text, self.names)
-            except (OSError, subprocess.SubprocessError):
-                result = None
+                    if result is not None:
+                        break
         if len(self.cache) >= 128:
             self.cache.clear()
         self.cache[key] = result

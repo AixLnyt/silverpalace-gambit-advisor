@@ -14,6 +14,10 @@ This file records public feature, documentation and usage changes. The format fo
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 
+### Fixed
+
+- Retry ambiguous whole-line OCR for short desk-side names in single-word mode, while still requiring a unique catalog match.
+
 ### Security
 
 - No mouse or keyboard input; the overlay hides automatically outside the game.
