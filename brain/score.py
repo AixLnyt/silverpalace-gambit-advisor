@@ -64,8 +64,11 @@ def score(played, scored, hand_type, level, informants, rules, *,
     if rules["variants"]["pips_add_to_chuanwen"]:
         out.chuanwen += sum(pip(c, rules) for c in scored)
 
-    persons = [c for c in scored
-             if rules["deck"]["person_min"] <= c.rank <= rules["deck"]["person_max"]]
+    all_persons = any(ef.get("all_persons")
+                      for inf in informants for ef in inf.get("effects", []))
+    persons = list(scored) if all_persons else [
+        c for c in scored
+        if rules["deck"]["person_min"] <= c.rank <= rules["deck"]["person_max"]]
     scored_suit_counts = Counter(c.suit for c in scored)
     unscored = (held if rules["variants"]["unscored_scope"] == "held"
                 else len(played) - len(scored))
@@ -100,16 +103,24 @@ def score(played, scored, hand_type, level, informants, rules, *,
     return out
 
 
-def straight_window(ranks, allow_wheel=False):
+def straight_window(ranks, allow_wheel=False, size=5, allow_gap=False):
+    from itertools import combinations
     s = set(ranks)
-    if allow_wheel and {1, 2, 3, 4, 5} <= s:
-        return [1, 2, 3, 4, 5]
+    if allow_wheel and set(range(1, size + 1)) <= s:
+        return list(range(1, size + 1))
     if 1 in s:
         s.add(14)
-    for top in range(14, 5, -1):
-        w = set(range(top - 4, top + 1))
-        if w <= s:
-            return [1 if r == 14 else r for r in sorted(w)]
+    for current_size in range(5, size - 1, -1):
+        for top in range(14, current_size - 1, -1):
+            if top == current_size and not allow_wheel:
+                continue
+            w = set(range(top - current_size + 1, top + 1))
+            if w <= s:
+                return [1 if r == 14 else r for r in sorted(w)]
+    if allow_gap and size == 5:
+        for combo in combinations(sorted(s), 5):
+            if all(b - a <= 2 for a, b in zip(combo, combo[1:])):
+                return [1 if r == 14 else r for r in sorted(combo)]
     return None
 
 
@@ -124,7 +135,8 @@ def _take(cards, ranks):
     return picked
 
 
-def _detect_hand_uncached(cards, rules, merge_suits=False):
+def _detect_hand_uncached(cards, rules, merge_suits=False,
+                          short_straight_flush=False, straight_gap=False):
     if not cards:
         raise ValueError("no cards")
     if len(cards) > rules["limits"]["max_play_cards"]:
@@ -140,13 +152,16 @@ def _detect_hand_uncached(cards, rules, merge_suits=False):
     top_suit, top_suit_n = suits.most_common(1)[0]
     flush_cards = [c for c in cards if effective_suit(c) == top_suit]
     wheel = rules["variants"]["allow_wheel_straight"]
-    flush_ranks = straight_window([c.rank for c in flush_cards], wheel)
-    straight_ranks = straight_window([c.rank for c in cards], wheel)
+    sequence_size = 4 if short_straight_flush else 5
+    flush_ranks = straight_window([c.rank for c in flush_cards], wheel,
+                                  sequence_size, straight_gap)
+    straight_ranks = straight_window([c.rank for c in cards], wheel,
+                                     sequence_size, straight_gap)
     best_rank = ranks.most_common(1)[0][0]
 
     if dup and counts[0] >= 5 and top_suit_n >= 5:
         return "FLUSH_FIVE", [c for c in cards if c.rank == best_rank][:5]
-    if flush_ranks and len(flush_cards) >= 5:
+    if flush_ranks and len(flush_cards) >= sequence_size:
         return "STRAIGHT_FLUSH", _take(flush_cards, flush_ranks)
     if dup and counts[0] >= 5:
         return "FIVE", [c for c in cards if c.rank == best_rank][:5]
@@ -156,9 +171,9 @@ def _detect_hand_uncached(cards, rules, merge_suits=False):
         pair = [r for r, n in ranks.items() if n >= 2 and r != best_rank][0]
         return "FULL_HOUSE", ([c for c in cards if c.rank == best_rank][:3]
                               + [c for c in cards if c.rank == pair][:2])
-    if top_suit_n >= 5:
+    if top_suit_n >= sequence_size:
         return "FLUSH", sorted(flush_cards, key=lambda c: pip(c, rules),
-                               reverse=True)[:5]
+                               reverse=True)[:sequence_size]
     if straight_ranks:
         return "STRAIGHT", _take(cards, straight_ranks)
     if counts[0] >= 3:
@@ -174,7 +189,8 @@ def _detect_hand_uncached(cards, rules, merge_suits=False):
 
 @lru_cache(maxsize=65536)
 def _detect_hand_cached(cards, max_play_cards, ace_pip, court_pip,
-                        allow_duplicates, allow_wheel, merge_suits):
+                        allow_duplicates, allow_wheel, merge_suits,
+                        short_straight_flush, straight_gap):
     # Hand detection depends only on these values, not on the other scoring
     # variants. Sharing it is important when the advisor checks every variant.
     rules = {
@@ -184,16 +200,23 @@ def _detect_hand_cached(cards, max_play_cards, ace_pip, court_pip,
                      "deck_allows_duplicates": allow_duplicates,
                      "allow_wheel_straight": allow_wheel},
     }
-    hand_type, scored = _detect_hand_uncached(cards, rules, merge_suits)
+    hand_type, scored = _detect_hand_uncached(
+        cards, rules, merge_suits, short_straight_flush, straight_gap)
     return hand_type, tuple(scored)
 
 
 def detect_hand(cards, rules, informants=()):
     merge_suits = any(ef.get("merge_suits")
                       for inf in informants for ef in inf.get("effects", []))
+    short_straight_flush = any(
+        ef.get("short_straight_flush")
+        for inf in informants for ef in inf.get("effects", []))
+    straight_gap = any(ef.get("straight_gap")
+                       for inf in informants for ef in inf.get("effects", []))
     hand_type, scored = _detect_hand_cached(
         tuple(cards), rules["limits"]["max_play_cards"],
         rules["deck"]["ace_pip"], rules["variants"]["court_pip"],
         rules["variants"]["deck_allows_duplicates"],
-        rules["variants"]["allow_wheel_straight"], merge_suits)
+        rules["variants"]["allow_wheel_straight"], merge_suits,
+        short_straight_flush, straight_gap)
     return hand_type, list(scored)
