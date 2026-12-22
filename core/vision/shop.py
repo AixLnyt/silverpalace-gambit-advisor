@@ -18,6 +18,8 @@ TITLE_Y = (292, 514)
 TITLE_X_OFFSETS = (-360, 178)
 OFFER_Y = ((280, 495), (508, 720))
 OFFER_X_OFFSETS = ((-538, -12), (14, 540))
+ACTION_X_OFFSETS = {4: (-410, -75), 5: (80, 410)}  # reroll | next round
+ACTION_Y = (935, 1000)
 
 
 def title_roi(canvas: np.ndarray, slot: int) -> tuple[int, int, int, int]:
@@ -35,6 +37,17 @@ def offer_box(canvas: np.ndarray, slot: int) -> tuple[int, int, int, int]:
     row, col = divmod(slot, 2)
     dx0, dx1 = OFFER_X_OFFSETS[col]
     y0, y1 = OFFER_Y[row]
+    return cx + dx0, y0, cx + dx1, y1
+
+
+def shop_action_box(canvas: np.ndarray, index: int) -> tuple[int, int, int, int]:
+    if 0 <= index < 4:
+        return offer_box(canvas, index)
+    if index not in ACTION_X_OFFSETS:
+        raise ValueError("shop action index must be between 0 and 5")
+    cx = canvas.shape[1] // 2
+    dx0, dx1 = ACTION_X_OFFSETS[index]
+    y0, y1 = ACTION_Y
     return cx + dx0, y0, cx + dx1, y1
 
 
@@ -154,6 +167,7 @@ class ShopReading:
     money: Optional[int]
     informants_used: Optional[int]
     informant_slots: Optional[int]
+    reroll_cost: Optional[int]
 
     @property
     def is_shop(self):
@@ -163,13 +177,13 @@ class ShopReading:
 def read_shop(canvas: np.ndarray, titles: ShopLibrary, digits: HUDDigitLibrary,
               *, min_score=0.82, min_margin=0.08, ocr=None) -> ShopReading:
     if canvas.ndim != 3 or canvas.shape[0] < 720:
-        return ShopReading("no_shop", (), None, None, None)
+        return ShopReading("no_shop", (), None, None, None, None)
     names = []
     title_crops = []
     for slot in range(4):
         x0, y0, x1, y1 = title_roi(canvas, slot)
         if x0 < 0 or x1 > canvas.shape[1]:
-            return ShopReading("no_shop", (), None, None, None)
+            return ShopReading("no_shop", (), None, None, None, None)
         crop = canvas[y0:y1, x0:x1]
         title_crops.append(crop)
         gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
@@ -178,7 +192,7 @@ def read_shop(canvas: np.ndarray, titles: ShopLibrary, digits: HUDDigitLibrary,
         names.append(name)
     marker_found = titles.is_shop_marker(canvas)
     if not any(names) and not marker_found:
-        return ShopReading("no_shop", (), None, None, None)
+        return ShopReading("no_shop", (), None, None, None, None)
     if ocr is not None:
         for slot, name in enumerate(names):
             if name is None:
@@ -189,6 +203,8 @@ def read_shop(canvas: np.ndarray, titles: ShopLibrary, digits: HUDDigitLibrary,
     count_region = canvas[215:250, cx - 680:cx - 580]
     used = _read_digits(count_region, digits, x_min=50, x_max=70)
     slots = _read_digits(count_region, digits, x_min=76, x_max=98)
+    reroll_cost = _read_digits(canvas[940:990, cx - 360:cx - 280], digits,
+                               min_h=10, max_h=22)
     offers = []
     for slot, name in enumerate(names):
         cost = None
@@ -200,5 +216,5 @@ def read_shop(canvas: np.ndarray, titles: ShopLibrary, digits: HUDDigitLibrary,
             cost = _read_digits(price, digits, x_min=20, x_max=60,
                                 min_h=12, max_h=18)
         offers.append(ShopOffer(slot, name, cost))
-    return ShopReading("ok", tuple(offers), money, used, slots)
+    return ShopReading("ok", tuple(offers), money, used, slots, reroll_cost)
 

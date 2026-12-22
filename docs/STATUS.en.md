@@ -8,9 +8,10 @@ Updated: 2026-12-22. This page summarizes user-facing status. Detailed vision ex
 
 ## Verification
 
-- Full suite: **500 passed, 5 skipped, 2 xfailed**.
+- Full suite: **501 passed, 5 skipped, 2 xfailed**.
 - Two xfails: FIVE／FLUSH_FIVE still lack real observations.
 - Same-round tracking remained available for all 1,689 stable replay observations. Five of six unique discard decisions adopted rule-invariant sampled indices; one retained its original advice.
+- All 28/28 latest desk-side frames read reroll cost 4 and recommend reroll; the read-only live advisor displayed the same recommendation.
 - Original desk-side recording: all 28/28 frames read four informant/lager options, their Secret Clue prices, the current balance of 57 Secret Clues and 0/5 informants correctly, retaining the 二進之冠 recommendation.
 - Second desk-side recording: all 28/28 frames read 孤獨拉格, 生息 and 衰變, their prices, 23 Secret Clues and the 0/5 informant inventory correctly.
 - Live gameplay verified play/discard rectangles, click-through behavior, foreground-based hiding and the Chinese explanation panel.
@@ -28,7 +29,7 @@ Updated: 2026-12-22. This page summarizes user-facing status. Detailed vision ex
 1. Held-informant recognition, run-state tracking and informant-effect scoring.
 2. More hand sizes, selection layouts, resolutions and game languages.
 3. Real cases for rare hands, special scoring rules and remaining informants/lagers.
-4. Reroll, next-round and nonempty-inventory purchase strategies.
+4. Additional nonempty-inventory purchases and held-informant recognition.
 5. Automatic clicking and play are not current project goals.
 
 ## Safety boundary

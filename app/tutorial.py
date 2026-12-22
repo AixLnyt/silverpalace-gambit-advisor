@@ -93,10 +93,11 @@ def from_record(record: dict, hand_names: dict) -> TutorialState:
 
 
 def shop_presentation(decision) -> TutorialState:
-    if decision.status != "ok" or decision.kind != "buy":
+    if decision.status != "ok" or decision.kind not in {"buy", "reroll", "next"}:
         return TutorialState(False)
+    labels = {"buy": f"買 {decision.index + 1}", "reroll": "更換", "next": "下一回合"}
     return TutorialState(True, decision.explanation,
-                         (Highlight(decision.index, "play", f"買 {decision.index + 1}"),))
+                         (Highlight(decision.index, "play", labels[decision.kind]),))
 
 
 def card_presentation(record: dict, hand_names: dict,
