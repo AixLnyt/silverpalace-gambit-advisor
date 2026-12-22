@@ -1,6 +1,6 @@
 from brain.advisor import advise
 from brain.live_policy import TurnContext
-from brain.rules import load_rules
+from brain.rules import load_items, load_rules
 from brain.score import Card
 
 
@@ -21,6 +21,18 @@ def test_basic_pair_is_recommended_before_all_rare_variants_are_verified():
     assert result.score == 80 and result.hand_type == "PAIR"
     assert "一對" not in result.explanation  # internal enum remains available to the UI
     assert "80" in result.explanation
+
+
+def test_even_steven_adds_four_credibility_per_scored_even_card():
+    rules = load_rules()
+    even_steven = load_items(rules)["even_steven"]
+    pair = cards((6, 0), (6, 1), (7, 2))
+    result = advise(pair, rules, context(), informants=[even_steven])
+    assert result.status == "ok" and result.kind == "play"
+    assert result.score == 420 and result.hand_type == "PAIR"
+    odd_pair = cards((7, 0), (7, 1), (6, 2))
+    odd_result = advise(odd_pair, rules, context(), informants=[even_steven])
+    assert odd_result.status == "ok" and odd_result.score == 88
 
 
 def test_rule_dependent_wheel_play_does_not_become_a_tutorial_recommendation():

@@ -13,5 +13,11 @@
       "shop/title_3.png"
     ]
   },
-  "shop_marker": "shop/marker.png"
+  "shop_marker": "shop/marker.png",
+  "shop_held": {
+    "偶合之冠": [
+      "shop/held_even_steven.png",
+      "shop/held_even_steven_duel.png"
+    ]
+  }
 }

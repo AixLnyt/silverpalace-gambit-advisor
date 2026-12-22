@@ -10,13 +10,17 @@ from brain.shop import advise_shop
 from core.capture import Frame
 from core.normalize import Normalizer
 from core.vision.hud import HUDDigitLibrary
-from core.vision.shop import ShopLibrary, offer_box, read_shop, shop_action_box
+from core.vision.shop import (ShopLibrary, offer_box, read_informant_inventory,
+                              read_shop, shop_action_box)
 from core.vision.shop_ocr import match_shop_title
 
 ROOT = Path(__file__).resolve().parents[1]
 LANG = ROOT / "lang" / "zh-Hant"
 FIXTURE = ROOT / "tests" / "fixtures" / "vision" / "shop_first.jpg"
 AFTER_REROLL = ROOT / "tests" / "fixtures" / "vision" / "shop_after_reroll.jpg"
+AFTER_LAGER = ROOT / "tests" / "fixtures" / "vision" / "shop_after_lager.jpg"
+HELD_CROWN = ROOT / "tests" / "fixtures" / "vision" / "shop_held_crown.jpg"
+HELD_ROUND = ROOT / "tests" / "fixtures" / "vision" / "held_informant_round.jpg"
 
 
 def load_fixture(path=FIXTURE):
@@ -51,6 +55,27 @@ def test_after_reroll_money_19_and_cost_5_recommend_next_round():
     decision = advise_shop(reading)
     assert decision.status == "ok" and decision.kind == "next"
     assert shop_presentation(decision).highlights[0].label == "下一回合"
+
+
+def test_after_immediate_lager_money_16_still_has_empty_inventory():
+    reading = read(load_fixture(AFTER_LAGER))
+    assert reading.money == 16 and reading.reroll_cost == 5
+    assert (reading.informants_used, reading.informant_slots) == (0, 5)
+    assert advise_shop(reading).kind == "next"
+
+
+def test_held_even_steven_icon_and_inventory_are_recognized():
+    reading = read(load_fixture(HELD_CROWN))
+    assert reading.money == 12 and reading.reroll_cost == 5
+    assert (reading.informants_used, reading.informant_slots) == (1, 5)
+    assert reading.held_informants == ("偶合之冠",)
+
+
+def test_duel_counter_and_held_icon_survive_advisor_restart():
+    canvas = load_fixture(HELD_ROUND)
+    used, slots, held = read_informant_inventory(
+        canvas, ShopLibrary.load(LANG), HUDDigitLibrary.load(LANG))
+    assert (used, slots, held) == (1, 5, ("偶合之冠",))
 
 
 def test_non_shop_and_occluded_titles_fail_closed():

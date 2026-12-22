@@ -43,7 +43,7 @@ class ShadowSession:
         self.counter_lib = counter_lib
 
     def analyze(self, canvases, context: TurnContext | None = None,
-                source: dict | None = None) -> dict:
+                source: dict | None = None, *, informants=()) -> dict:
         readings = [read_hand(canvas, self.rank_lib) for canvas in canvases]
         vote = vote_hand(readings)
         panel_frames = [read_panel(c, self.digit_lib) for c in canvases]
@@ -96,12 +96,16 @@ class ShadowSession:
                     "context": asdict(context)})
                 cards = [Card(rank, suit) for rank, suit in vote.cards]
                 if self.tutorial:
+                    informants = tuple(informants)
                     advice_key = (tuple(vote.cards), context,
-                                  tracking.round_id, tracking.status)
+                                  tracking.round_id, tracking.status,
+                                  tuple(item.get("id") for item in informants))
                     if advice_key != self._advice_key:
                         self._advice_key = advice_key
-                        self._advice = advise(cards, self.rules, context,
-                                              remaining=tracking.remaining)
+                        kwargs = {"remaining": tracking.remaining}
+                        if informants:
+                            kwargs["informants"] = informants
+                        self._advice = advise(cards, self.rules, context, **kwargs)
                     advice = self._advice
                     decision = asdict(advice)
                     decision["explanation"] = advice.explanation
@@ -115,7 +119,7 @@ class ShadowSession:
         if tracking is None:
             tracking = self._card_tracker.observe({
                 "hand": hand_data,
-                "readiness": readiness,
+                "readiness": None if readiness is None else {"ready": readiness.ready},
                 "context": None if context is None else asdict(context),
             })
         return {

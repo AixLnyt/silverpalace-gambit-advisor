@@ -30,6 +30,7 @@ def _deltas(ef: dict, ctx: dict, n_inf: int):
     suit = ef.get("when", {}).get("scored_suit")
     add_cr += (ef.get("add_cr_per_scored_suit_card", 0)
                * ctx["scored_suit_counts"].get(suit, 0))
+    add_cr += ef.get("add_cr_per_scored_even_card", 0) * ctx["scored_even"]
     if "chance" in ef:
         c = ef["chance"]
         add_cw += c["p"] * c.get("add_cw", 0)

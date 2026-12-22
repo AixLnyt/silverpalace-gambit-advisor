@@ -6,7 +6,9 @@ import cv2
 
 from core.capture import Frame
 from core.normalize import Normalizer
-from core.vision.shop import (MARKER_H, MARKER_ROI, MARKER_W, TITLE_H, TITLE_W,
+from core.vision.shop import (HELD_H, HELD_W, HELD_X_OFFSET, HELD_Y,
+                              HELD_Y_OPTIONS, MARKER_H, MARKER_ROI, MARKER_W,
+                              TITLE_H, TITLE_W,
                               title_roi)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +39,33 @@ def main():
         relative = Path("shop") / f"title_{slot}.png"
         cv2.imwrite(str(LANG / relative), crop)
         manifest["shop_titles"][name] = [relative.as_posix()]
+    manifest["shop_held"] = {}
+    held_fixture = ROOT / "tests" / "fixtures" / "vision" / "shop_held_crown.jpg"
+    if held_fixture.exists():
+        held_canvas = Normalizer().observe(
+            Frame(cv2.imread(str(held_fixture), cv2.IMREAD_COLOR))).canvas
+        cx = held_canvas.shape[1] // 2
+        x0, x1 = cx + HELD_X_OFFSET[0], cx + HELD_X_OFFSET[1]
+        y0, y1 = HELD_Y
+        held = cv2.cvtColor(held_canvas[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY)
+        if held.shape != (HELD_H, HELD_W):
+            raise RuntimeError("unexpected held-informant template shape")
+        relative = Path("shop") / "held_even_steven.png"
+        cv2.imwrite(str(LANG / relative), held)
+        manifest["shop_held"]["偶合之冠"] = [relative.as_posix()]
+    duel_fixture = ROOT / "tests" / "fixtures" / "vision" / "held_informant_round.jpg"
+    if duel_fixture.exists() and "偶合之冠" in manifest["shop_held"]:
+        duel_canvas = Normalizer().observe(
+            Frame(cv2.imread(str(duel_fixture), cv2.IMREAD_COLOR))).canvas
+        cx = duel_canvas.shape[1] // 2
+        x0, x1 = cx + HELD_X_OFFSET[0], cx + HELD_X_OFFSET[1]
+        y0, y1 = HELD_Y_OPTIONS[1]
+        held = cv2.cvtColor(duel_canvas[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY)
+        if held.shape != (HELD_H, HELD_W):
+            raise RuntimeError("unexpected duel held-informant template shape")
+        relative = Path("shop") / "held_even_steven_duel.png"
+        cv2.imwrite(str(LANG / relative), held)
+        manifest["shop_held"]["偶合之冠"].append(relative.as_posix())
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
     print(f"wrote {len(NAMES)} shop title templates -> {directory}")

@@ -6,7 +6,7 @@ import pytest
 from app.shadow import JsonlLogger, ShadowSession
 from app.tutorial import from_record
 from brain.live_policy import TurnContext
-from brain.rules import load_rules
+from brain.rules import load_items, load_rules
 from core.capture import Frame
 from core.normalize import Normalizer
 from core.vision.counters import CounterDigitLibrary
@@ -109,6 +109,45 @@ def test_real_recording_produces_tutorial_play_markers(session):
     assert "兩對" in state.text and "128" in state.text
     assert "第 3、4、7、8 張" in state.text and "J、J、2、2" in state.text
 
+
+
+def test_real_recording_applies_held_even_steven(session):
+    image = cv2.imread("tests/fixtures/vision/full_score_pair6.jpg")
+    canvas = Normalizer().observe(Frame(image)).canvas
+    session.tutorial = True
+    try:
+        record = session.analyze(
+            [canvas] * 3, informants=[load_items(session.rules)["even_steven"]])
+    finally:
+        session.tutorial = False
+    decision = record["decision"]
+    assert decision["status"] == "ok" and decision["kind"] == "play"
+    assert decision["hand_type"] == "TWO_PAIR" and decision["score"] == 640
+
+
+def test_held_informant_duel_fixture_produces_unsuppressed_advice(session):
+    image = cv2.imread("tests/fixtures/vision/held_informant_round.jpg")
+    canvas = Normalizer().observe(Frame(image)).canvas
+    session.tutorial = True
+    try:
+        record = session.analyze(
+            [canvas] * 3, informants=[load_items(session.rules)["even_steven"]])
+    finally:
+        session.tutorial = False
+    decision = record["decision"]
+    assert decision["status"] == "ok" and decision["kind"] == "play"
+    assert decision["indices"] == [1, 2, 4, 5]
+    assert decision["hand_type"] == "TWO_PAIR" and decision["score"] == 148
+
+
+def test_not_ready_readiness_object_does_not_break_card_tracker(session, pair_canvas):
+    context = TurnContext(target=150, total=0, plays_left=3, discards_left=2)
+    session.settle = True
+    try:
+        record = session.analyze([pair_canvas] * 3, context)
+    finally:
+        session.settle = False
+    assert record["decision"]["status"] == "not_ready"
 
 
 def test_incomplete_multiframe_observation_cannot_decide(session, pair_canvas):

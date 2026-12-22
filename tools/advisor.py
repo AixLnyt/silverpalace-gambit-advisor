@@ -12,16 +12,19 @@ import json
 import time
 from collections import deque
 
+from app.informants import InformantInventory
 from app.overlay import TutorialOverlay
 from app.shadow import JsonlLogger
 from app.tutorial import TutorialMemory, card_presentation, shop_presentation
+from brain.rules import load_items
 from brain.shop import advise_shop
 from core import winapi
 from core.capture import WgcBackend
 from core.normalize import Normalizer, Rect
 from core.vision.hand import find_cards
 from core.vision.hud import HUDDigitLibrary
-from core.vision.shop import ShopLibrary, read_shop, shop_action_box
+from core.vision.shop import (ShopLibrary, read_informant_inventory, read_shop,
+                              shop_action_box)
 from core.vision.shop_ocr import ShopTitleOCR
 from tools.input_probe import game_window
 from tools.shadow import ROOT, make_session
@@ -70,6 +73,9 @@ def run(args) -> int:
     last_log_signature = None
     last_console_signature = None
     informants_uncertain = False
+    inventory = InformantInventory()
+    item_by_name = {item["name"]: item for item in load_items(session.rules).values()}
+    held_items = ()
     try:
         backend.open()
         while args.seconds <= 0 or time.monotonic() - started < args.seconds:
@@ -87,8 +93,11 @@ def run(args) -> int:
                 # Clear card-side temporal readiness while on the shop screen.
                 session.analyze([], None, {"kind": "advisor", "window_title": title})
                 decision = advise_shop(shop)
-                if decision.kind == "buy" or (shop.informants_used or 0) > 0:
-                    informants_uncertain = True
+                held_names = inventory.observe(shop)
+                held_items = tuple(item_by_name[name] for name in held_names
+                                   if name in item_by_name)
+                informants_uncertain = (not inventory.complete
+                                        or len(held_items) != len(held_names))
                 state = shop_presentation(decision)
                 boxes = shop_screen_boxes(observation, state)
                 signature_items = [(offer.name, offer.cost) for offer in shop.offers]
@@ -109,8 +118,17 @@ def run(args) -> int:
             if len(canvases) < 3:
                 overlay.root.update()
                 continue
+            used, _, icon_names = read_informant_inventory(
+                observation.canvas, shop_titles, shop_digits)
+            held_names = inventory.observe_duel(used, icon_names)
+            held_items = tuple(item_by_name[name] for name in held_names
+                               if name in item_by_name)
+            informants_uncertain = (used is not None and
+                                    (not inventory.complete
+                                     or len(held_items) != len(held_names)))
             record = session.analyze(list(canvases), None, {
-                "kind": "advisor", "window_title": title})
+                "kind": "advisor", "window_title": title,
+                "informants": list(held_names)}, informants=held_items)
             state = card_presentation(record, hand_names, informants_uncertain)
             layout = find_cards(observation.canvas)
             state, boxes = presentation.update(
