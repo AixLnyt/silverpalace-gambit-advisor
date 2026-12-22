@@ -7,6 +7,8 @@ def _match(when: dict, ctx: dict) -> bool:
         return False
     if when.get("scored_person") and not ctx["scored_persons"]:
         return False
+    if "scored_rank" in when and not ctx["scored_rank_counts"].get(when["scored_rank"], 0):
+        return False
     if "unscored_eq" in when and ctx["unscored"] != when["unscored_eq"]:
         return False
     if "scored_eq" in when and ctx["scored_count"] != when["scored_eq"]:
@@ -40,8 +42,12 @@ def _deltas(ef: dict, ctx: dict, n_inf: int):
         c = ef["chance"]
         add_cw += c["p"] * c.get("add_cw", 0)
         add_cr += c["p"] * c.get("add_cr", 0)
+    rank = ef.get("when", {}).get("scored_rank")
+    mul_cr = ef.get("mul_cr", 1.0)
+    mul_cr *= (ef.get("mul_cr_per_scored_rank", 1.0)
+               ** ctx["scored_rank_counts"].get(rank, 0))
     return (add_cw, add_cr, ef.get("mul_cw", 1.0),
-            ef.get("mul_cr", 1.0), ef.get("mul_total", 1.0))
+            mul_cr, ef.get("mul_total", 1.0))
 
 
 def apply(informants, ctx, acc, *, order="grouped", strict=False) -> None:

@@ -112,6 +112,18 @@ def test_exactly_two_scored_effect_does_not_trigger_on_three():
     assert result.total == baseline.total
 
 
+@pytest.mark.parametrize(("rank", "multiplier"), [(12, 4), (13, 4), (11, 1)])
+def test_coronation_multiplies_credibility_for_each_scored_king_or_queen(rank, multiplier):
+    hand = cards((rank, 0), (rank, 1))
+    rules = load_rules()
+    item = load_items(rules)["coronation"]
+    baseline = score(hand, hand, "PAIR", 1, [], rules,
+                     plays_left=2, discards_left=1, strict=True)
+    result = score(hand, hand, "PAIR", 1, [item], rules,
+                   plays_left=2, discards_left=1, strict=True)
+    assert result.total == baseline.total * multiplier
+
+
 def test_rule_dependent_wheel_play_does_not_become_a_tutorial_recommendation():
     hand = cards((1, 0), (2, 1), (3, 2), (4, 3), (5, 0))
     result = advise(hand, load_rules(), context())

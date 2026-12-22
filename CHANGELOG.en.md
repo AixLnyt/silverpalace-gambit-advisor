@@ -16,6 +16,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Desk-side/duel held-icon recognition, purchase-name tracking and scoring-even-card credibility bonuses for 偶合之冠.
 - Scoring-odd-card Chuanwen bonuses for 奇巧之冠, plus matching-suit scoring-card credibility bonuses for 霜雪、血薔、金月、長風之冠.
 - Hand-type, exact scored-card-count and remaining-discard effects for 孿生、默契、二進、飽和集、窮途之冠、親與愛及順與從.
+- Per-scored-K/Q credibility multipliers for 加冕.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 
