@@ -24,6 +24,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Odd, even and person-card retriggers.
 - Shop recommendations for five immediate-enhancement seals.
 - Hand-level scaling for 高等教育 and profitable-only 溢流 purchases.
+- Resource-only informants no longer block play advice.
 - Traditional Chinese and English README, status, contributing and changelog documents.
 - Project logo and MIT License.
 

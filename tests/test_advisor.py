@@ -83,6 +83,19 @@ def test_reviewed_conditional_item_effects(item_id, specs, expected):
     assert result.status == "ok" and result.score == expected
 
 
+@pytest.mark.parametrize("item_id", [
+    "trade", "picky", "miser", "silver_growth", "professional_drinker",
+    "commoner_history", "chaos_summon", "ouroboros",
+])
+def test_resource_only_items_do_not_block_or_change_scoring(item_id):
+    items = load_items(load_rules())
+    hand = cards((7, 0), (7, 1), (6, 2))
+    baseline = advise(hand, load_rules(), context())
+    result = advise(hand, load_rules(), context(), informants=[items[item_id]])
+    assert baseline.status == result.status == "ok"
+    assert (result.score, result.indices) == (baseline.score, baseline.indices)
+
+
 def test_hand_level_scaling_item_effect():
     items = load_items(load_rules())
     hand = cards((7, 0), (7, 1), (6, 2))
