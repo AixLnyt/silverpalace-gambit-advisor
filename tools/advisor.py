@@ -12,6 +12,7 @@ import json
 import time
 from collections import deque
 
+from app.growth import GrowthTracker
 from app.informants import InformantInventory
 from app.overlay import TutorialOverlay
 from app.shadow import JsonlLogger
@@ -79,6 +80,7 @@ def run(args) -> int:
     last_console_signature = None
     informants_uncertain = False
     inventory = InformantInventory()
+    growth = GrowthTracker()
     item_by_name = {item["name"]: item for item in load_items(session.rules).values()}
     held_items = ()
     try:
@@ -101,9 +103,13 @@ def run(args) -> int:
                 held_names = inventory.observe(shop)
                 held_items = tuple(item_by_name[name] for name in held_names
                                    if name in item_by_name)
+                growth.observe_shop(shop, held_names)
+                held_items = growth.apply(held_names, held_items, session.rules)
                 informants_uncertain = (not inventory.complete
                                         or len(held_items) != len(held_names)
                                         or not scoring_effects_known(held_items))
+                if informants_uncertain:
+                    growth.invalidate()
                 state = shop_presentation(decision)
                 boxes = shop_screen_boxes(observation, state)
                 signature_items = [(offer.name, offer.cost) for offer in shop.offers]
@@ -129,13 +135,24 @@ def run(args) -> int:
             held_names = inventory.observe_duel(used, icon_names)
             held_items = tuple(item_by_name[name] for name in held_names
                                if name in item_by_name)
+            growth.observe_held(used, held_names)
+            held_items = growth.apply(held_names, held_items, session.rules)
             informants_uncertain = (used is not None and
                                     (not inventory.complete
                                      or len(held_items) != len(held_names)
                                      or not scoring_effects_known(held_items)))
+            if informants_uncertain:
+                growth.invalidate()
             record = session.analyze(list(canvases), None, {
                 "kind": "advisor", "window_title": title,
                 "informants": list(held_names)}, informants=held_items)
+            if growth.observe_play(record["tracking"], session.rules, held_items):
+                held_items = growth.apply(held_names, held_items, session.rules)
+                informants_uncertain = (len(held_items) != len(held_names)
+                                        or not scoring_effects_known(held_items))
+                record = session.analyze(list(canvases), None, {
+                    "kind": "advisor", "window_title": title,
+                    "informants": list(held_names)}, informants=held_items)
             state = card_presentation(record, hand_names, informants_uncertain)
             layout = find_cards(observation.canvas)
             state, boxes = presentation.update(

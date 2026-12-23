@@ -44,6 +44,7 @@ def test_single_play_and_discard_union_new_cards_across_transitional_gaps():
     after_play = replaced(H8)
     played = state.observe(row(after_play, total=50, plays=3))
     assert played.status == "ok" and played.reason == "play"
+    assert played.played == (Card(6, 0),)
     assert len(played.seen) == 9 and len(played.remaining) == 43
 
     ignored = state.observe(row(complete=False, confirmed=False, ready=False))

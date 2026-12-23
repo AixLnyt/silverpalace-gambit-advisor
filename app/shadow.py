@@ -101,7 +101,8 @@ class ShadowSession:
                     informants = tuple(informants)
                     advice_key = (tuple(vote.cards), context,
                                   tracking.round_id, tracking.status,
-                                  tuple(item.get("id") for item in informants))
+                                  tuple((item.get("id"), json.dumps(item.get("effects"), sort_keys=True))
+                                        for item in informants))
                     if advice_key != self._advice_key:
                         self._advice_key = advice_key
                         kwargs = {"remaining": tracking.remaining}
@@ -158,7 +159,8 @@ class ShadowSession:
             "tracking": {"status": tracking.status, "round_id": tracking.round_id,
                          "seen": len(tracking.seen),
                          "remaining": None if tracking.remaining is None
-                         else len(tracking.remaining), "reason": tracking.reason},
+                         else len(tracking.remaining), "reason": tracking.reason,
+                         "played": [tuple(card) for card in tracking.played]},
             "decision": decision,
         }
 
