@@ -8,7 +8,7 @@ Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision ex
 
 ## Verification
 
-- Full suite: **577 passed, 5 skipped, 2 xfailed**.
+- Full suite: **580 passed, 5 skipped, 2 xfailed**.
 - Two xfails: FIVE／FLUSH_FIVE still lack real observations.
 - Same-round tracking remained available for all 1,689 stable replay observations. Five of six unique discard decisions adopted rule-invariant sampled indices; one retained its original advice.
 - All 28/28 latest desk-side frames read reroll cost 4 and recommend reroll; the read-only live advisor displayed the same recommendation. A second 28/28 post-reroll set reads balance 19 and cost 5, then recommends next round.
@@ -27,6 +27,7 @@ Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision ex
 - Held-icon recognition, cross-screen inventory recovery and +4 credibility per scoring even card for 偶合之冠.
 - Held-icon, multi-slot and observed-session-purchase growth scoring for 雙射、節律、孤行之冠; restarts, sales and missed plays restore fail-closed behavior.
 - Same-suit straight growth for 籠絡 and reroll-driven dual-attribute growth for 好事之徒, including purchase inference, merged suits and reroll-cost gap handling.
+- Remaining-discard multiplier growth for 苦修 and one-play-win multiplier growth for 兩面派, using final counters only after reliable, explicit round progression.
 
 ## Remaining work
 

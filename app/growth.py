@@ -12,14 +12,16 @@ class GrowthSpec:
     item_id: str
     name: str
     field: str
-    initial: int
-    amount: int
+    initial: float
+    amount: float
     hand_group: str | None = None
     unscored_eq: int | None = None
     played_same_suit_min: int | None = None
     shop_reroll: bool = False
     mul_cr_base: float = 1.0
     mul_cr_step: float = 0.0
+    round_end_discards_min: int | None = None
+    round_end_plays_eq: int | None = None
 
 
 SPECS = (
@@ -30,6 +32,10 @@ SPECS = (
                hand_group="@straight", played_same_suit_min=3),
     GrowthSpec("refresh_stronger", "好事之徒", "add_cw", 0, 20,
                shop_reroll=True, mul_cr_step=0.1),
+    GrowthSpec("end_round3", "苦修", "mul_cr", 1, 0.3,
+               round_end_discards_min=3),
+    GrowthSpec("one_turn_kill", "兩面派", "mul_cr", 1, 0.1,
+               round_end_plays_eq=3),
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
@@ -37,7 +43,7 @@ BY_ID = {spec.item_id: spec for spec in SPECS}
 
 class GrowthTracker:
     def __init__(self):
-        self._values: dict[str, int] = {}
+        self._values: dict[str, float] = {}
         self._previous_shop = None
 
     def invalidate(self) -> None:
@@ -95,7 +101,8 @@ class GrowthTracker:
             effects = [{"when": {}, spec.field: value}]
             if spec.shop_reroll:
                 effects[0]["mul_cr"] = spec.mul_cr_base + spec.mul_cr_step * (value / spec.amount)
-            else:
+            elif (spec.round_end_discards_min is None
+                  and spec.round_end_plays_eq is None):
                 when = {}
                 if spec.hand_group is not None:
                     when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
@@ -109,10 +116,34 @@ class GrowthTracker:
                            "effects": effects})
         return tuple(result)
 
+    def _observe_round_end(self, tracking) -> bool:
+        changed = False
+        for name, value in list(self._values.items()):
+            spec = BY_NAME[name]
+            if spec.round_end_discards_min is not None:
+                end_value = tracking.get("end_discards")
+                trigger = (end_value is not None
+                           and end_value >= spec.round_end_discards_min)
+            elif spec.round_end_plays_eq is not None:
+                end_value = tracking.get("end_plays")
+                trigger = end_value == spec.round_end_plays_eq
+            else:
+                end_value = None
+                trigger = False
+            if end_value is None:
+                del self._values[name]
+                changed = True
+            elif trigger:
+                self._values[name] = value + spec.amount
+                changed = True
+        return changed
+
     def observe_play(self, tracking: dict, rules: dict, informants) -> bool:
         """Apply an exactly observed play; missed actions invalidate every value."""
         reason = tracking.get("reason")
         played_raw = tracking.get("played") or ()
+        if reason == "target_reset":
+            return self._observe_round_end(tracking)
         if reason not in {"fresh_round", "repeat", "discard", "play"}:
             changed = bool(self._values)
             self._values.clear()
@@ -127,7 +158,9 @@ class GrowthTracker:
         changed = False
         for item in informants:
             spec = BY_ID.get(item.get("id"))
-            if spec is None or spec.name not in self._values or spec.shop_reroll:
+            if (spec is None or spec.name not in self._values or spec.shop_reroll
+                    or spec.round_end_discards_min is not None
+                    or spec.round_end_plays_eq is not None):
                 continue
             outcomes = []
             for possible in _possible_rules(rules):
