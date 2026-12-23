@@ -114,7 +114,7 @@ def _invariant_sampled_discard(hand, rules, context, remaining):
 
 
 def advise(hand, rules: dict, context: TurnContext, informants=(), level: int = 1,
-           remaining=None) -> Advice:
+           remaining=None, hand_levels=None) -> Advice:
     try:
         context.validate()
     except ValueError as exc:
@@ -136,8 +136,13 @@ def advise(hand, rules: dict, context: TurnContext, informants=(), level: int = 
                     continue
                 try:
                     hand_type, scored = detect_hand(played, possible, informants)
+                    hand_level = (level if hand_levels is None
+                                  else hand_levels.get(hand_type))
+                    if hand_level is None:
+                        values.append(None)
+                        continue
                     result = evaluate_play(
-                        played, scored, hand_type, level, list(informants), possible,
+                        played, scored, hand_type, hand_level, list(informants), possible,
                         plays_left=context.plays_left, discards_left=context.discards_left,
                         held=len(hand) - n, policy=ADVISOR)
                 except (UnverifiedDataError, ValueError):

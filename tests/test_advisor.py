@@ -26,6 +26,17 @@ def test_basic_pair_is_recommended_before_all_rare_variants_are_verified():
     assert "80" in result.explanation
 
 
+def test_tracked_two_pair_level_changes_only_that_hands_score():
+    hand = cards((5, 0), (5, 1), (6, 2), (6, 3), (7, 0))
+    levels = {hand: 1 for hand in load_rules()["hands"]}
+    levels["TWO_PAIR"] = 2
+    result = advise(hand, load_rules(), context(), hand_levels=levels)
+    assert result.status == "ok" and result.indices == (0, 1, 2, 3)
+    assert result.score == 328
+    levels["TWO_PAIR"] = None
+    assert advise(hand, load_rules(), context(), hand_levels=levels).status == "blocked_data"
+
+
 def test_even_steven_adds_four_credibility_per_scored_even_card():
     rules = load_rules()
     even_steven = load_items(rules)["even_steven"]

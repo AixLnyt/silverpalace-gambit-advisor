@@ -44,7 +44,7 @@ class ShadowSession:
         self.counter_lib = counter_lib
 
     def analyze(self, canvases, context: TurnContext | None = None,
-                source: dict | None = None, *, informants=()) -> dict:
+                source: dict | None = None, *, informants=(), hand_levels=None) -> dict:
         informants = tuple(informants)
         readings = [read_hand(canvas, self.rank_lib) for canvas in canvases]
         vote = vote_hand(readings)
@@ -102,12 +102,15 @@ class ShadowSession:
                     advice_key = (tuple(vote.cards), context,
                                   tracking.round_id, tracking.status,
                                   tuple((item.get("id"), json.dumps(item.get("effects"), sort_keys=True))
-                                        for item in informants))
+                                        for item in informants),
+                                  None if hand_levels is None else tuple(sorted(hand_levels.items())))
                     if advice_key != self._advice_key:
                         self._advice_key = advice_key
                         kwargs = {"remaining": tracking.remaining}
                         if informants:
                             kwargs["informants"] = informants
+                        if hand_levels is not None:
+                            kwargs["hand_levels"] = hand_levels
                         self._advice = advise(cards, self.rules, context, **kwargs)
                     advice = self._advice
                     decision = asdict(advice)
