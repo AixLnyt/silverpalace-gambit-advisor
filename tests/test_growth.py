@@ -72,6 +72,30 @@ def test_growth_requires_observed_purchase_and_initial_nontrigger_is_fail_closed
     assert tracker._values[name] == BY_NAME[name].amount
 
 
+@pytest.mark.parametrize(("name", "end_key", "first", "second"), [
+    ("苦修", "end_discards", 114, 140),
+    ("兩面派", "end_plays", 96, 105),
+])
+def test_round_end_events_grow_persistent_multiplier(name, end_key, first, second):
+    rules = load_rules()
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = purchased(name)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+    trigger_value = 4 if end_key == "end_discards" else 3
+    ending = {"reason": "target_reset", "played": [], end_key: trigger_value}
+    assert tracker.observe_play(ending, rules, ())
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == first
+    assert tracker.observe_play(ending, rules, ())
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == second
+    # Below the threshold, keep the old multiplier without growing it.
+    below = {"reason": "target_reset", "played": [], end_key: 2}
+    assert not tracker.observe_play(below, rules, ())
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == second
+    unknown = {"reason": "target_reset", "played": []}
+    assert tracker.observe_play(unknown, rules, ())
+    assert tracker.apply((name,), (), rules) == ()
+
+
 def test_reroll_grows_both_chuanwen_and_credibility_multiplier():
     rules = load_rules()
     name = "好事之徒"

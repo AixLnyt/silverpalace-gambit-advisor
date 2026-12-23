@@ -21,6 +21,8 @@ class CardTracking:
     remaining: Optional[tuple[Card, ...]]
     reason: str = ""
     played: tuple[Card, ...] = ()
+    end_discards: Optional[int] = None
+    end_plays: Optional[int] = None
 
 
 def _stable_observation(record: dict, hand_size: int):
@@ -62,12 +64,14 @@ class RoundCardTracker:
         self._last_context = None
         self._reliable = False
 
-    def _snapshot(self, status: str, played=()) -> CardTracking:
+    def _snapshot(self, status: str, played=(), end_discards=None,
+                  end_plays=None) -> CardTracking:
         remaining = None
         if status == "ok":
             remaining = tuple(card for card in self.deck if card not in self.seen)
         return CardTracking(status, self.round_id, frozenset(self.seen),
-                            remaining, self.reason, tuple(played))
+                            remaining, self.reason, tuple(played), end_discards,
+                            end_plays)
 
     def _fresh(self, context) -> bool:
         _, total, plays, discards = context
@@ -88,11 +92,16 @@ class RoundCardTracker:
             return self._snapshot(status)
         cards, context = observation
         target, total, plays, discards = context
+        end_discards = None
+        end_plays = None
         if self._last_context is None:
             self._reset(cards, context, "fresh_round")
         else:
             old_target, old_total, old_plays, old_discards = self._last_context
             if target != old_target:
+                if self._reliable and self._fresh(context) and target > old_target:
+                    end_discards = old_discards
+                    end_plays = old_plays
                 self._reset(cards, context, "target_reset")
             elif plays > old_plays or discards > old_discards:
                 self._reset(cards, context, "counter_reset")
@@ -133,4 +142,5 @@ class RoundCardTracker:
             played_cards = tuple(previous_cards - current_cards)
         self._last_cards = cards
         self._last_context = context
-        return self._snapshot("ok" if self._reliable else "unavailable", played_cards)
+        return self._snapshot("ok" if self._reliable else "unavailable", played_cards,
+                              end_discards, end_plays)

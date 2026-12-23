@@ -65,6 +65,23 @@ def test_new_target_and_counter_reset_clear_seen_cards():
         assert reset.seen == frozenset(
             Card(*card) for card in replaced(H8, additions=NEW_CARDS[1:]))
         assert len(reset.remaining) == 44
+        assert reset.end_discards == (4 if "target" in kwargs else None)
+        assert reset.end_plays == (3 if "target" in kwargs else None)
+
+
+def test_round_end_discards_require_progress_and_reliable_history():
+    state = tracker()
+    state.observe(row())
+    backward = state.observe(row(target=100))
+    assert backward.end_discards is None
+    assert backward.end_plays is None
+
+    state = tracker()
+    state.observe(row())
+    state.observe(row(replaced(H8, remove_count=2), total=100, plays=2))
+    missed = state.observe(row(target=225))
+    assert missed.end_discards is None
+    assert missed.end_plays is None
 
 
 def test_midround_start_and_nonfresh_counter_reset_are_unavailable():
