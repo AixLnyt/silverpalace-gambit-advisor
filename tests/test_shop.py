@@ -238,7 +238,7 @@ def test_money_doubling_seal_requires_positive_net_gain():
 def test_shop_policy_uses_reviewed_priority_and_low_priority_reserve():
     reading = read(load_fixture())
     offers = tuple(replace(offer, name=name) for offer, name in zip(
-        reading.offers, ("儲君之冠", "雙射之冠", "二進之冠", "其他商品")))
+        reading.offers, ("儲君之冠", "節律之冠", "二進之冠", "其他商品")))
     prioritized = replace(reading, offers=offers)
     assert advise_shop(prioritized).index == 2
 

@@ -20,6 +20,7 @@ class CardTracking:
     seen: frozenset[Card]
     remaining: Optional[tuple[Card, ...]]
     reason: str = ""
+    played: tuple[Card, ...] = ()
 
 
 def _stable_observation(record: dict, hand_size: int):
@@ -61,12 +62,12 @@ class RoundCardTracker:
         self._last_context = None
         self._reliable = False
 
-    def _snapshot(self, status: str) -> CardTracking:
+    def _snapshot(self, status: str, played=()) -> CardTracking:
         remaining = None
         if status == "ok":
             remaining = tuple(card for card in self.deck if card not in self.seen)
         return CardTracking(status, self.round_id, frozenset(self.seen),
-                            remaining, self.reason)
+                            remaining, self.reason, tuple(played))
 
     def _fresh(self, context) -> bool:
         _, total, plays, discards = context
@@ -127,6 +128,9 @@ class RoundCardTracker:
                     else:
                         self.reason = "unexpected_change"
                 self.seen.update(cards)
+        played_cards = ()
+        if self.reason == "play" and self._reliable:
+            played_cards = tuple(previous_cards - current_cards)
         self._last_cards = cards
         self._last_context = context
-        return self._snapshot("ok" if self._reliable else "unavailable")
+        return self._snapshot("ok" if self._reliable else "unavailable", played_cards)
