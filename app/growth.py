@@ -126,8 +126,10 @@ class GrowthTracker:
         changed = False
         for name, value in list(self._values.items()):
             spec = BY_NAME[name]
-            if spec.play_hand_type is not None:
-                continue  # Serialized play counts persist across ordinary rounds.
+            if (spec.round_end_discards_min is None
+                    and spec.round_end_plays_eq is None):
+                # Play/reroll growth belongs to the informant, not to one round.
+                continue
             if spec.round_end_discards_min is not None:
                 end_value = tracking.get("end_discards")
                 trigger = (end_value is not None
