@@ -45,6 +45,12 @@ def is_win(total: int, target: int, rules: dict) -> bool:
     return total >= target if rules["variants"]["win_on_tie"] else total > target
 
 
+def _played_suit_counts(played, informants):
+    merge_suits = any(ef.get("merge_suits")
+                      for inf in informants for ef in inf.get("effects", []))
+    return Counter((c.suit in {1, 2}) if merge_suits else c.suit for c in played)
+
+
 def score(played, scored, hand_type, level, informants, rules, *,
           plays_left=None, discards_left=0, held=0, strict=False) -> Score:
     limit = rules["limits"]["max_play_cards"]
@@ -88,6 +94,7 @@ def score(played, scored, hand_type, level, informants, rules, *,
         "hand_level": level,
         "scored_suits": {c.suit for c in scored},
         "scored_suit_counts": scored_suit_counts,
+        "played_suit_counts": _played_suit_counts(played, informants),
         "scored_rank_counts": Counter(c.rank for c in scored),
         "scored_count": len(scored),
         "scored_even": sum(c.rank in {2, 4, 6, 8, 10} for c in scored),

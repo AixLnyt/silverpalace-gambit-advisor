@@ -1,14 +1,14 @@
 import pytest
 
 from app.growth import BY_NAME, GrowthTracker
-from brain.rules import load_rules
+from brain.rules import load_items, load_rules
 from brain.score import Card, detect_hand, score
 from core.vision.shop import ShopOffer, ShopReading
 
 
-def reading(name, used, held=()):
+def reading(name, used, held=(), reroll=4):
     offers = (ShopOffer(0, name, 5),) if name else ()
-    return ShopReading("ok", offers, 100, used, 5, None, held)
+    return ShopReading("ok", offers, 100, used, 5, reroll, held)
 
 
 def purchased(name):
@@ -32,6 +32,7 @@ def fixed_score(specs, rules, items=()):
     ("雙射之冠", ((7, 0), (7, 1), (6, 2)), 352, 352),
     ("節律之冠", ((2, 0), (3, 1), (4, 2), (5, 3), (6, 0)), 60, 60),
     ("孤行之冠", ((7, 0), (7, 1), (6, 2)), 396, 176),
+    ("籠絡", ((2, 0), (3, 0), (4, 0), (5, 1), (6, 2)), 200, 200),
 ])
 def test_observed_purchase_scores_and_accumulates_triggering_play(name, specs, delta, growth_delta):
     rules = load_rules()
@@ -69,6 +70,51 @@ def test_growth_requires_observed_purchase_and_initial_nontrigger_is_fail_closed
     high_tracking = {"reason": "play", "played": [list(spec) for spec in high_specs]}
     assert not tracker.observe_play(high_tracking, rules, grown)
     assert tracker._values[name] == BY_NAME[name].amount
+
+
+def test_reroll_grows_both_chuanwen_and_credibility_multiplier():
+    rules = load_rules()
+    name = "好事之徒"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = purchased(name)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+    tracker.observe_shop(reading(None, 1, (name,), reroll=5), (name,))
+    items = tracker.apply((name,), (), rules)
+    assert fixed_score(specs, rules, items) == 140
+    tracker.observe_shop(reading(None, 1, (name,), reroll=6), (name,))
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 201
+    # Repeating the same shop state must not count another reroll.
+    tracker.observe_shop(reading(None, 1, (name,), reroll=6), (name,))
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 201
+
+
+def test_reroll_cost_gap_invalidates_reroll_growth():
+    rules = load_rules()
+    name = "好事之徒"
+    tracker = purchased(name)
+    tracker.observe_shop(reading(None, 1, (name,), reroll=None), (name,))
+    assert tracker.apply((name,), (), rules) == ()
+    tracker = purchased(name)
+    tracker.observe_shop(reading(None, 1, (name,), reroll=6), (name,))
+    assert tracker.apply((name,), (), rules) == ()
+
+
+def test_suit_straight_requires_three_suits_and_honors_merged_suits():
+    rules = load_rules()
+    name = "籠絡"
+    nontrigger = ((2, 0), (3, 0), (4, 1), (5, 2), (6, 3))
+    tracker = purchased(name)
+    items = tracker.apply((name,), (), rules)
+    assert fixed_score(nontrigger, rules, items) == fixed_score(nontrigger, rules)
+    tracking = {"reason": "play", "played": [list(spec) for spec in nontrigger]}
+    assert not tracker.observe_play(tracking, rules, items)
+    assert tracker._values[name] == 0
+
+    merged_specs = ((2, 1), (3, 2), (4, 3), (5, 0), (6, 0))
+    merged = (load_items(rules)["blurred_suits"],)
+    merged_items = tracker.apply((name,), merged, rules)
+    assert fixed_score(merged_specs, rules, merged_items) == (
+        fixed_score(merged_specs, rules, merged) + 200)
 
 
 def test_missed_play_and_incomplete_sale_invalidate_growth():

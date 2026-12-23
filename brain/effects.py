@@ -18,6 +18,11 @@ def _match(when: dict, ctx: dict) -> bool:
         or len(ctx["scored_rank_counts"]) != ctx["scored_count"]
     ):
         return False
+    if "played_same_suit_min" in when and (
+        not ctx["played_suit_counts"]
+        or max(ctx["played_suit_counts"].values()) < when["played_same_suit_min"]
+    ):
+        return False
     if "discards_left_min" in when and ctx["discards_left"] < when["discards_left_min"]:
         return False
     if "variant" in when:
