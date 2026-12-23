@@ -85,7 +85,7 @@ def test_reviewed_conditional_item_effects(item_id, specs, expected):
 
 @pytest.mark.parametrize("item_id", [
     "trade", "picky", "miser", "silver_growth", "professional_drinker",
-    "commoner_history", "chaos_summon", "ouroboros",
+    "commoner_history", "chaos_summon", "ouroboros", "same_hand",
 ])
 def test_resource_only_items_do_not_block_or_change_scoring(item_id):
     items = load_items(load_rules())
