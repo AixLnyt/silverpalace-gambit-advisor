@@ -154,6 +154,35 @@ def test_missed_play_and_incomplete_sale_invalidate_growth():
     assert tracker.apply((), (), rules) == ()
 
 
+def test_favourite_crown_counts_only_two_pair_and_survives_round_reset():
+    rules = load_rules()
+    name = "偏愛之冠"
+    tracker = purchased(name)
+    items = tracker.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "resource_only": True}]
+    assert tracker.hand_level_play_count((name,), "TWO_PAIR") == 0
+    specs = ((5, 0), (5, 1), (6, 2), (6, 3), (7, 0))
+    played = {"reason": "play", "played": [list(spec) for spec in specs]}
+    for expected in range(1, 5):
+        assert tracker.observe_play(played, rules, items)
+        assert tracker.hand_level_play_count((name,), "TWO_PAIR") == expected
+    assert not tracker.observe_play({"reason": "target_reset", "played": []}, rules, items)
+    assert tracker.hand_level_play_count((name,), "TWO_PAIR") == 4
+    pair = {"reason": "play", "played": [[7, 0], [7, 1], [8, 2]]}
+    assert not tracker.observe_play(pair, rules, items)
+    assert tracker.hand_level_play_count((name,), "TWO_PAIR") == 4
+    assert tracker.observe_play({"reason": "missed_transition", "played": []}, rules, items)
+    assert tracker.hand_level_play_count((name,), "TWO_PAIR") is None
+
+
+def test_favourite_crown_requires_an_observed_purchase():
+    name = "偏愛之冠"
+    tracker = GrowthTracker()
+    tracker.observe_shop(reading(None, 1, (name,)), (name,))
+    assert tracker.hand_level_play_count((name,), "TWO_PAIR") is None
+    assert tracker.apply((name,), (), load_rules()) == ()
+
+
 def test_solitary_does_not_grow_for_two_unscored_cards():
     rules = load_rules()
     name = "孤行之冠"

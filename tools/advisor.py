@@ -150,12 +150,16 @@ def run(args) -> int:
             record = session.analyze(list(canvases), None, {
                 "kind": "advisor", "window_title": title,
                 "informants": list(held_names)}, informants=held_items,
-                hand_levels=hand_levels.levels)
+                hand_levels=hand_levels.levels,
+                two_pair_play_count=growth.hand_level_play_count(held_names, "TWO_PAIR"))
             if hand_levels.observe_turn(record["context"]):
+                growth.invalidate()
+                held_items = growth.apply(held_names, held_items, session.rules)
                 record = session.analyze(list(canvases), None, {
                     "kind": "advisor", "window_title": title,
                     "informants": list(held_names)}, informants=held_items,
-                    hand_levels=hand_levels.levels)
+                    hand_levels=hand_levels.levels,
+                    two_pair_play_count=growth.hand_level_play_count(held_names, "TWO_PAIR"))
             if growth.observe_play(record["tracking"], session.rules, held_items):
                 held_items = growth.apply(held_names, held_items, session.rules)
                 informants_uncertain = (len(held_items) != len(held_names)
@@ -163,7 +167,8 @@ def run(args) -> int:
                 record = session.analyze(list(canvases), None, {
                     "kind": "advisor", "window_title": title,
                     "informants": list(held_names)}, informants=held_items,
-                    hand_levels=hand_levels.levels)
+                    hand_levels=hand_levels.levels,
+                    two_pair_play_count=growth.hand_level_play_count(held_names, "TWO_PAIR"))
             state = card_presentation(record, hand_names, informants_uncertain)
             layout = find_cards(observation.canvas)
             state, boxes = presentation.update(

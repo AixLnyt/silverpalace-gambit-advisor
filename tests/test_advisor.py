@@ -37,6 +37,33 @@ def test_tracked_two_pair_level_changes_only_that_hands_score():
     assert advise(hand, load_rules(), context(), hand_levels=levels).status == "blocked_data"
 
 
+def test_favourite_crown_upgrades_the_fourth_and_later_two_pair_candidates():
+    rules = load_rules()
+    hand = cards((5, 0), (5, 1), (6, 2), (6, 3), (7, 0))
+    levels = {name: 1 for name in rules["hands"]}
+    assert advise(hand, rules, context(), hand_levels=levels,
+                  two_pair_play_count=2).score == 124
+    fourth = advise(hand, rules, context(), hand_levels=levels,
+                    two_pair_play_count=3)
+    assert fourth.status == "ok" and fourth.score == 328
+    assert advise(hand, rules, context(), hand_levels=levels,
+                  two_pair_play_count=4).score == 328
+    levels["TWO_PAIR"] = None
+    assert advise(hand, rules, context(), hand_levels=levels,
+                  two_pair_play_count=3).status == "blocked_data"
+
+
+def test_favourite_crown_level_bonus_also_changes_all_hand_level_sum():
+    rules = load_rules()
+    item = load_items(rules)["all_hand_level_mult"]
+    hand = cards((7, 0), (7, 1), (6, 2))
+    levels = {name: 1 for name in rules["hands"]}
+    assert advise(hand, rules, context(), informants=[item], hand_levels=levels,
+                  two_pair_play_count=3).score == 1056
+    assert advise(hand, rules, context(), informants=[item], hand_levels=levels,
+                  two_pair_play_count=4).score == 1144
+
+
 def test_even_steven_adds_four_credibility_per_scored_even_card():
     rules = load_rules()
     even_steven = load_items(rules)["even_steven"]
