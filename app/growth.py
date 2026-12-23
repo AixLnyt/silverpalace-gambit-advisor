@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from brain.advisor import _possible_rules
-from brain.score import Card, detect_hand
+from brain.score import Card, _played_suit_counts, detect_hand
 
 
 @dataclass(frozen=True)
@@ -16,12 +16,20 @@ class GrowthSpec:
     amount: int
     hand_group: str | None = None
     unscored_eq: int | None = None
+    played_same_suit_min: int | None = None
+    shop_reroll: bool = False
+    mul_cr_base: float = 1.0
+    mul_cr_step: float = 0.0
 
 
 SPECS = (
     GrowthSpec("double_shot", "雙射之冠", "add_cr", 0, 8, hand_group="@pairish"),
     GrowthSpec("rhythm_crown", "節律之冠", "add_cw", 0, 15, hand_group="@straight"),
     GrowthSpec("solitary_crown", "孤行之冠", "add_cr", 5, 4, unscored_eq=1),
+    GrowthSpec("suit_straight", "籠絡", "add_cw", 0, 50,
+               hand_group="@straight", played_same_suit_min=3),
+    GrowthSpec("refresh_stronger", "好事之徒", "add_cw", 0, 20,
+               shop_reroll=True, mul_cr_step=0.1),
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
@@ -42,6 +50,21 @@ class GrowthTracker:
         self._values = {name: value for name, value in self._values.items()
                         if name in held_names}
 
+    def _observe_reroll(self, previous, reading) -> None:
+        spec = BY_NAME["好事之徒"]
+        if spec.name not in self._values or previous is None:
+            return
+        old_cost = previous.reroll_cost
+        new_cost = reading.reroll_cost
+        if old_cost is None or new_cost is None:
+            self._values.pop(spec.name, None)
+            return
+        if new_cost == old_cost + 1:
+            self._values[spec.name] += spec.amount
+        elif new_cost > old_cost:
+            # A skipped frame or OCR jump must not become speculative growth.
+            self._values.pop(spec.name, None)
+
     def observe_shop(self, reading, held_names) -> None:
         """Initialize only a name added by an unambiguous observed purchase."""
         previous = self._previous_shop
@@ -52,6 +75,7 @@ class GrowthTracker:
             return
         if previous is None or previous.informants_used is None:
             return
+        self._observe_reroll(previous, reading)
         if used != previous.informants_used + 1:
             return
         old_names = set(getattr(previous, "held_informants", ()))
@@ -69,12 +93,17 @@ class GrowthTracker:
                 continue
             value = self._values[name]
             effects = [{"when": {}, spec.field: value}]
-            when = {}
-            if spec.hand_group is not None:
-                when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
-            if spec.unscored_eq is not None:
-                when["unscored_eq"] = spec.unscored_eq
-            effects.append({"when": when, spec.field: spec.amount})
+            if spec.shop_reroll:
+                effects[0]["mul_cr"] = spec.mul_cr_base + spec.mul_cr_step * (value / spec.amount)
+            else:
+                when = {}
+                if spec.hand_group is not None:
+                    when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
+                if spec.unscored_eq is not None:
+                    when["unscored_eq"] = spec.unscored_eq
+                if spec.played_same_suit_min is not None:
+                    when["played_same_suit_min"] = spec.played_same_suit_min
+                effects.append({"when": when, spec.field: spec.amount})
             result.append({"id": spec.item_id, "name": spec.name,
                            "source": "pinned-lua+live-tooltip", "verified_in_game": False,
                            "effects": effects})
@@ -98,7 +127,7 @@ class GrowthTracker:
         changed = False
         for item in informants:
             spec = BY_ID.get(item.get("id"))
-            if spec is None or spec.name not in self._values:
+            if spec is None or spec.name not in self._values or spec.shop_reroll:
                 continue
             outcomes = []
             for possible in _possible_rules(rules):
@@ -109,9 +138,13 @@ class GrowthTracker:
                     continue
                 if spec.hand_group is not None:
                     members = rules["hand_groups"][spec.hand_group]
-                    outcomes.append(hand_type in members)
+                    trigger = hand_type in members
                 else:
-                    outcomes.append(len(played) - len(scored) == spec.unscored_eq)
+                    trigger = len(played) - len(scored) == spec.unscored_eq
+                if spec.played_same_suit_min is not None:
+                    counts = _played_suit_counts(played, informants)
+                    trigger = trigger and bool(counts) and max(counts.values()) >= spec.played_same_suit_min
+                outcomes.append(trigger)
             if not outcomes or any(value is None for value in outcomes) or len(set(outcomes)) != 1:
                 if self._values.pop(spec.name, None) is not None:
                     changed = True
