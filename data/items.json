@@ -39,6 +39,8 @@
       "effects": [{ "when": { "scored_unique_min": 2 }, "add_cw": 60 }] },
     { "id": "higher_education", "name": "高等教育", "source": "alt3ri-lua+localization", "verified_in_game": false,
       "effects": [{ "when": {}, "add_cw_per_hand_level": 15 }] },
+    { "id": "all_hand_level_mult", "name": "公信之冠", "source": "alt3ri-lua+localization", "verified_in_game": false,
+      "effects": [{ "when": {}, "add_cr_per_hand_level_sum": 2 }] },
     { "id": "pair_chips_crown", "name": "孿生之冠", "source": "alt3ri-lua+localization", "verified_in_game": false,
       "effects": [{ "when": { "hand_in": ["@pairish"] }, "add_cw": 50 }] },
     { "id": "two_pair_chips_crown", "name": "默契之冠", "source": "alt3ri-lua+localization", "verified_in_game": false,

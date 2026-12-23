@@ -52,6 +52,10 @@ def choose_action(hand: list[Card], rules: dict, context: TurnContext,
     best = None
     blocked = []
     evaluated = 0
+    hand_level_sum = (len(rules["hands"]) if hand_levels is None else
+                      sum(hand_levels.values()) if hand_levels.keys() == rules["hands"].keys()
+                      and all(isinstance(value, int) and not isinstance(value, bool)
+                              for value in hand_levels.values()) else None)
     limit = rules["limits"]["max_play_cards"]
     for n in range(1, min(limit, len(hand)) + 1):
         for indices in combinations(range(len(hand)), n):
@@ -67,7 +71,7 @@ def choose_action(hand: list[Card], rules: dict, context: TurnContext,
                     played, scored, hand_type, hand_level, list(informants), rules,
                     plays_left=context.plays_left,
                     discards_left=context.discards_left,
-                    held=len(hand) - n,
+                    held=len(hand) - n, hand_level_sum=hand_level_sum,
                 )
             except (UnverifiedDataError, ValueError) as exc:
                 blocked.append(str(exc))

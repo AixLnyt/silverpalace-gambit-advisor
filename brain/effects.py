@@ -43,6 +43,9 @@ def _deltas(ef: dict, ctx: dict, n_inf: int):
     add_cw += ef.get("add_cw_per_hand_level", 0) * ctx["hand_level"]
     add_cw += ef.get("add_cw_per_scored_odd_card", 0) * ctx["scored_odd"]
     add_cr = ef.get("add_cr", 0)
+    if ef.get("add_cr_per_hand_level_sum") and ctx["hand_level_sum"] is None:
+        raise ValueError("total hand level is required")
+    add_cr += ef.get("add_cr_per_hand_level_sum", 0) * (ctx["hand_level_sum"] or 0)
     add_cr += ef.get("add_cr_per_informant", 0) * n_inf
     add_cr += ef.get("add_cr_per_scored_person", 0) * ctx["scored_persons"]
     suit = ef.get("when", {}).get("scored_suit")
