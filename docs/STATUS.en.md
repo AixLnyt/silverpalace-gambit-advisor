@@ -8,7 +8,7 @@ Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision ex
 
 ## Verification
 
-- Full suite: **605 passed, 5 skipped, 2 xfailed**.
+- Full suite: **612 passed, 5 skipped, 2 xfailed**.
 - Two xfails: FIVE／FLUSH_FIVE still lack real observations.
 - Same-round tracking remained available for all 1,689 stable replay observations. Five of six unique discard decisions adopted rule-invariant sampled indices; one retained its original advice.
 - All 28/28 latest desk-side frames read reroll cost 4 and recommend reroll; the read-only live advisor displayed the same recommendation. A second 28/28 post-reroll set reads balance 19 and cost 5, then recommends next round.
@@ -32,6 +32,7 @@ Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision ex
 - Purchase inference and per-hand scoring for all nine lagers; only unique purchases upgrade a hand, while ambiguous transitions or unresolved shop exits block potentially affected hands.
 - 公信之冠 scoring uses the complete tracked hand-level sum and fails closed if any level is unknown.
 - After an observed purchase, 偏愛之冠 tracks two-pair plays across ordinary rounds and upgrades the fourth play before scoring it.
+- Tracked play/reroll growth for 雙射、節律、孤行、籠絡、好事之徒 survives ordinary rounds; sales, missed frames and new games still invalidate it.
 
 ## Remaining work
 

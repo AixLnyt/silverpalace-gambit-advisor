@@ -144,7 +144,7 @@ def test_suit_straight_requires_three_suits_and_honors_merged_suits():
 def test_missed_play_and_incomplete_sale_invalidate_growth():
     rules = load_rules()
     name = "雙射之冠"
-    for reason in ("missed_transition", "target_reset", "unexpected_change"):
+    for reason in ("missed_transition", "unexpected_change"):
         tracker = purchased(name)
         items = tracker.apply((name,), (), rules)
         assert tracker.observe_play({"reason": reason, "played": []}, rules, items)
@@ -152,6 +152,31 @@ def test_missed_play_and_incomplete_sale_invalidate_growth():
     tracker = purchased(name)
     tracker.observe_held(0, ())
     assert tracker.apply((), (), rules) == ()
+
+
+@pytest.mark.parametrize("name", [
+    "雙射之冠", "節律之冠", "孤行之冠", "籠絡", "好事之徒", "偏愛之冠",
+])
+def test_persistent_growth_survives_an_ordinary_round_reset(name):
+    rules = load_rules()
+    tracker = purchased(name)
+    assert tracker.apply((name,), (), rules)
+    ending = {"reason": "target_reset", "played": []}
+    assert not tracker.observe_play(ending, rules, ())
+    assert tracker.apply((name,), (), rules)
+
+
+def test_accumulated_play_growth_survives_an_ordinary_round_reset():
+    rules = load_rules()
+    name = "雙射之冠"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = purchased(name)
+    items = tracker.apply((name,), (), rules)
+    played = {"reason": "play", "played": [list(spec) for spec in specs]}
+    assert tracker.observe_play(played, rules, items)
+    expected = fixed_score(specs, rules, tracker.apply((name,), (), rules))
+    assert not tracker.observe_play({"reason": "target_reset"}, rules, items)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == expected
 
 
 def test_favourite_crown_counts_only_two_pair_and_survives_round_reset():
