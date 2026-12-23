@@ -41,7 +41,7 @@ class ActionDecision:
 
 
 def choose_action(hand: list[Card], rules: dict, context: TurnContext,
-                  informants=(), level: int = 1) -> ActionDecision:
+                  informants=(), level: int = 1, hand_levels=None) -> ActionDecision:
     try:
         context.validate()
     except ValueError as exc:
@@ -57,9 +57,14 @@ def choose_action(hand: list[Card], rules: dict, context: TurnContext,
         for indices in combinations(range(len(hand)), n):
             played = [hand[i] for i in indices]
             hand_type, scored = detect_hand(played, rules, informants)
+            hand_level = (level if hand_levels is None
+                          else hand_levels.get(hand_type))
+            if hand_level is None:
+                blocked.append(f"unknown level for {hand_type}")
+                continue
             try:
                 result = evaluate_play(
-                    played, scored, hand_type, level, list(informants), rules,
+                    played, scored, hand_type, hand_level, list(informants), rules,
                     plays_left=context.plays_left,
                     discards_left=context.discards_left,
                     held=len(hand) - n,

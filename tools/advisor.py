@@ -13,6 +13,7 @@ import time
 from collections import deque
 
 from app.growth import GrowthTracker
+from app.hand_levels import HandLevelTracker
 from app.informants import InformantInventory
 from app.overlay import TutorialOverlay
 from app.shadow import JsonlLogger
@@ -81,6 +82,7 @@ def run(args) -> int:
     informants_uncertain = False
     inventory = InformantInventory()
     growth = GrowthTracker()
+    hand_levels = HandLevelTracker()
     item_by_name = {item["name"]: item for item in load_items(session.rules).values()}
     held_items = ()
     try:
@@ -99,6 +101,7 @@ def run(args) -> int:
             if shop.is_shop:
                 # Clear card-side temporal readiness while on the shop screen.
                 session.analyze([], None, {"kind": "advisor", "window_title": title})
+                hand_levels.observe(shop)
                 decision = advise_shop(shop)
                 held_names = inventory.observe(shop)
                 held_items = tuple(item_by_name[name] for name in held_names
@@ -127,6 +130,7 @@ def run(args) -> int:
                     last_console_signature = console_signature
                 time.sleep(0.08)
                 continue
+            hand_levels.leave_shop()
             if len(canvases) < 3:
                 overlay.root.update()
                 continue
@@ -145,14 +149,21 @@ def run(args) -> int:
                 growth.invalidate()
             record = session.analyze(list(canvases), None, {
                 "kind": "advisor", "window_title": title,
-                "informants": list(held_names)}, informants=held_items)
+                "informants": list(held_names)}, informants=held_items,
+                hand_levels=hand_levels.levels)
+            if hand_levels.observe_turn(record["context"]):
+                record = session.analyze(list(canvases), None, {
+                    "kind": "advisor", "window_title": title,
+                    "informants": list(held_names)}, informants=held_items,
+                    hand_levels=hand_levels.levels)
             if growth.observe_play(record["tracking"], session.rules, held_items):
                 held_items = growth.apply(held_names, held_items, session.rules)
                 informants_uncertain = (len(held_items) != len(held_names)
                                         or not scoring_effects_known(held_items))
                 record = session.analyze(list(canvases), None, {
                     "kind": "advisor", "window_title": title,
-                    "informants": list(held_names)}, informants=held_items)
+                    "informants": list(held_names)}, informants=held_items,
+                    hand_levels=hand_levels.levels)
             state = card_presentation(record, hand_names, informants_uncertain)
             layout = find_cards(observation.canvas)
             state, boxes = presentation.update(

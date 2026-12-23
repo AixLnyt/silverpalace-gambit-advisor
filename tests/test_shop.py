@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 import pytest
 
+from app.hand_levels import HandLevelTracker
 from app.tutorial import shop_presentation
 from brain.shop import advise_shop
 from core.capture import Frame
@@ -13,13 +14,14 @@ from core.vision.hud import HUDDigitLibrary
 from core.vision.shop import (HELD_X_OFFSET, HELD_Y_OPTIONS, HELD_Y_PITCH,
                               ShopLibrary, offer_box, read_informant_inventory,
                               read_shop, shop_action_box)
-from core.vision.shop_ocr import match_shop_title
+from core.vision.shop_ocr import ShopTitleOCR, match_shop_title
 
 ROOT = Path(__file__).resolve().parents[1]
 LANG = ROOT / "lang" / "zh-Hant"
 FIXTURE = ROOT / "tests" / "fixtures" / "vision" / "shop_first.jpg"
 AFTER_REROLL = ROOT / "tests" / "fixtures" / "vision" / "shop_after_reroll.jpg"
 AFTER_LAGER = ROOT / "tests" / "fixtures" / "vision" / "shop_after_lager.jpg"
+BEFORE_LAGER = ROOT / "tests" / "fixtures" / "vision" / "shop_before_lager.jpg"
 HELD_CROWN = ROOT / "tests" / "fixtures" / "vision" / "shop_held_crown.jpg"
 HELD_ROUND = ROOT / "tests" / "fixtures" / "vision" / "held_informant_round.jpg"
 
@@ -63,6 +65,21 @@ def test_after_immediate_lager_money_16_still_has_empty_inventory():
     assert reading.money == 16 and reading.reroll_cost == 5
     assert (reading.informants_used, reading.informant_slots) == (0, 5)
     assert advise_shop(reading).kind == "next"
+
+
+def test_real_ambiguous_lager_purchase_and_reroll_fails_closed():
+    levels = HandLevelTracker()
+    canvas = load_fixture(BEFORE_LAGER)
+    library = ShopLibrary.load(LANG)
+    before = read_shop(canvas, library, HUDDigitLibrary.load(LANG),
+                       ocr=ShopTitleOCR(library.catalog_names))
+    after = read(load_fixture(AFTER_LAGER))
+    assert [offer.name for offer in before.offers] == ["孤獨拉格", "生息", "孤獨拉格", "衰變"]
+    assert levels.observe(before)["HIGH"] == 1
+    # 衰變 has the same price, so money and reroll cost do not prove which was bought.
+    assert levels.observe(after)["HIGH"] is None
+    assert levels.observe(after)["HIGH"] is None
+    assert levels.levels["PAIR"] == levels.levels["TWO_PAIR"] == 1
 
 
 def test_held_even_steven_icon_and_inventory_are_recognized():
