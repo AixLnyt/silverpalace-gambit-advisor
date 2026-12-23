@@ -85,6 +85,8 @@
       "effects": [{ "when": {}, "resource_only": true }] },
     { "id": "ouroboros", "name": "銜尾之冠", "source": "alt3ri-lua+localization", "verified_in_game": false,
       "effects": [{ "when": {}, "resource_only": true }] },
+    { "id": "same_hand", "name": "初衷之冠", "source": "alt3ri-lua+localization", "verified_in_game": false,
+      "effects": [{ "when": {}, "resource_only": true }] },
     { "id": "splash", "name": "輻射", "source": "alt3ri-lua+localization", "verified_in_game": false,
       "effects": [{ "when": {}, "score_all_played": true }] },
     { "id": "coronation", "name": "加冕", "source": "alt3ri-lua+localization", "verified_in_game": false,

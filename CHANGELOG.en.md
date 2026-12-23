@@ -15,6 +15,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Dynamic desk-side reroll-cost recognition and reroll/next-round advice when no purchase is recommended; default lagers no longer require empty informant slots.
 - Desk-side/duel held-icon recognition, purchase-name tracking and scoring-even-card credibility bonuses for 偶合之冠.
 - Held-icon, multi-slot and session-purchase growth scoring for 雙射、節律、孤行之冠; observed plays accumulate values, while restarts, sales and missed transitions still suppress advice.
+- Restored the reviewed shop weight for 苦修 and classified 初衷之冠 as resource-only so it no longer blocks card advice.
 - Remaining-discard growth for 苦修 and one-play-win growth for 兩面派, driven only by reliable final counters on explicit round progression.
 - Straight/three-suit growth for 籠絡 and reroll-cost-tracked Chuanwen/credibility-multiplier growth for 好事之徒, including merged suits and missed-frame fail-closed handling.
 - Scoring-odd-card Chuanwen bonuses for 奇巧之冠, plus matching-suit scoring-card credibility bonuses for 霜雪、血薔、金月、長風之冠.
