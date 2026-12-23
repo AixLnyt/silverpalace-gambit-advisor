@@ -114,6 +114,21 @@ def test_hand_level_scaling_item_effect():
     assert result.status == "ok" and result.score == 118
 
 
+def test_all_hand_level_item_uses_the_complete_tracked_level_sum():
+    rules = load_rules()
+    item = load_items(rules)["all_hand_level_mult"]
+    hand = cards((7, 0), (7, 1), (6, 2))
+    levels = {name: 1 for name in rules["hands"]}
+    baseline = advise(hand, rules, context(), informants=[item], hand_levels=levels)
+    assert baseline.status == "ok" and baseline.score == 1056
+    levels["STRAIGHT"] = 2
+    upgraded = advise(hand, rules, context(), informants=[item], hand_levels=levels)
+    assert upgraded.status == "ok" and upgraded.score == 1144
+    levels["STRAIGHT"] = None
+    assert advise(hand, rules, context(), informants=[item],
+                  hand_levels=levels).status == "blocked_data"
+
+
 def test_discard_threshold_item_effect():
     hand = cards((7, 0), (7, 1), (6, 2))
     item = load_items(load_rules())["poor_crown"]

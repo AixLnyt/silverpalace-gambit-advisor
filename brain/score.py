@@ -52,7 +52,8 @@ def _played_suit_counts(played, informants):
 
 
 def score(played, scored, hand_type, level, informants, rules, *,
-          plays_left=None, discards_left=0, held=0, strict=False) -> Score:
+          plays_left=None, discards_left=0, held=0, strict=False,
+          hand_level_sum=None) -> Score:
     limit = rules["limits"]["max_play_cards"]
     if len(played) > limit:
         raise ValueError("too many played cards")
@@ -92,6 +93,7 @@ def score(played, scored, hand_type, level, informants, rules, *,
     ctx = {
         "hand_type": hand_type,
         "hand_level": level,
+        "hand_level_sum": hand_level_sum,
         "scored_suits": {c.suit for c in scored},
         "scored_suit_counts": scored_suit_counts,
         "played_suit_counts": _played_suit_counts(played, informants),

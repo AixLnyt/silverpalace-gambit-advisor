@@ -64,12 +64,12 @@ def _need_int(name, v, minimum):
 
 
 def evaluate_play(played, scored, hand_type, level, informants, rules, *,
-                  plays_left, discards_left, held,
+                  plays_left, discards_left, held, hand_level_sum=None,
                   policy: DataPolicy = LIVE) -> Score:
     _need_int("plays_left", plays_left, 1)
     _need_int("discards_left", discards_left, 0)
     _need_int("held", held, 0)
     check_data(hand_type, level, informants, rules, policy)
     return score(played, scored, hand_type, level, informants, rules,
-                 plays_left=plays_left, discards_left=discards_left, held=held,
+                 plays_left=plays_left, discards_left=discards_left, held=held, hand_level_sum=hand_level_sum,
                  strict=policy.strict_stubs)

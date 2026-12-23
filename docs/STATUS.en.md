@@ -8,7 +8,7 @@ Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision ex
 
 ## Verification
 
-- Full suite: **599 passed, 5 skipped, 2 xfailed**.
+- Full suite: **600 passed, 5 skipped, 2 xfailed**.
 - Two xfails: FIVE／FLUSH_FIVE still lack real observations.
 - Same-round tracking remained available for all 1,689 stable replay observations. Five of six unique discard decisions adopted rule-invariant sampled indices; one retained its original advice.
 - All 28/28 latest desk-side frames read reroll cost 4 and recommend reroll; the read-only live advisor displayed the same recommendation. A second 28/28 post-reroll set reads balance 19 and cost 5, then recommends next round.
@@ -30,6 +30,7 @@ Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision ex
 - Remaining-discard multiplier growth and restored shop advice for 苦修, plus one-play-win multiplier growth for 兩面派, using final counters only after reliable, explicit round progression.
 - 初衷之冠 only affects secret clues and is now classified as resource-only rather than blocking scoring.
 - Purchase inference and per-hand scoring for all nine lagers; only unique purchases upgrade a hand, while ambiguous transitions or unresolved shop exits block potentially affected hands.
+- 公信之冠 scoring uses the complete tracked hand-level sum and fails closed if any level is unknown.
 
 ## Remaining work
 
