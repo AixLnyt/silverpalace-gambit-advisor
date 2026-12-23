@@ -41,7 +41,8 @@ class ActionDecision:
 
 
 def choose_action(hand: list[Card], rules: dict, context: TurnContext,
-                  informants=(), level: int = 1, hand_levels=None) -> ActionDecision:
+                  informants=(), level: int = 1, hand_levels=None,
+                  two_pair_play_count=None) -> ActionDecision:
     try:
         context.validate()
     except ValueError as exc:
@@ -63,6 +64,13 @@ def choose_action(hand: list[Card], rules: dict, context: TurnContext,
             hand_type, scored = detect_hand(played, rules, informants)
             hand_level = (level if hand_levels is None
                           else hand_levels.get(hand_type))
+            # Pinned HandLevelUpJoker upgrades before every fourth TWO_PAIR.
+            level_bonus = (0 if two_pair_play_count is None else
+                           (two_pair_play_count + int(hand_type == "TWO_PAIR")) // 4)
+            if hand_type == "TWO_PAIR" and hand_level is not None:
+                hand_level += level_bonus
+            candidate_level_sum = (None if hand_level_sum is None else
+                                   hand_level_sum + level_bonus)
             if hand_level is None:
                 blocked.append(f"unknown level for {hand_type}")
                 continue
@@ -71,7 +79,7 @@ def choose_action(hand: list[Card], rules: dict, context: TurnContext,
                     played, scored, hand_type, hand_level, list(informants), rules,
                     plays_left=context.plays_left,
                     discards_left=context.discards_left,
-                    held=len(hand) - n, hand_level_sum=hand_level_sum,
+                    held=len(hand) - n, hand_level_sum=candidate_level_sum,
                 )
             except (UnverifiedDataError, ValueError) as exc:
                 blocked.append(str(exc))

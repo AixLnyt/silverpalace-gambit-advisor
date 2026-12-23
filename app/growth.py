@@ -22,6 +22,7 @@ class GrowthSpec:
     mul_cr_step: float = 0.0
     round_end_discards_min: int | None = None
     round_end_plays_eq: int | None = None
+    play_hand_type: str | None = None
 
 
 SPECS = (
@@ -36,6 +37,8 @@ SPECS = (
                round_end_discards_min=3),
     GrowthSpec("one_turn_kill", "兩面派", "mul_cr", 1, 0.1,
                round_end_plays_eq=3),
+    GrowthSpec("favourite_crown", "偏愛之冠", "resource_only", 0, 1,
+               play_hand_type="TWO_PAIR"),
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
@@ -98,11 +101,14 @@ class GrowthTracker:
             if spec is None or name not in self._values:
                 continue
             value = self._values[name]
-            effects = [{"when": {}, spec.field: value}]
+            effects = ([{"when": {}, "resource_only": True}]
+                       if spec.play_hand_type is not None
+                       else [{"when": {}, spec.field: value}])
             if spec.shop_reroll:
                 effects[0]["mul_cr"] = spec.mul_cr_base + spec.mul_cr_step * (value / spec.amount)
             elif (spec.round_end_discards_min is None
-                  and spec.round_end_plays_eq is None):
+                  and spec.round_end_plays_eq is None
+                  and spec.play_hand_type is None):
                 when = {}
                 if spec.hand_group is not None:
                     when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
@@ -120,6 +126,8 @@ class GrowthTracker:
         changed = False
         for name, value in list(self._values.items()):
             spec = BY_NAME[name]
+            if spec.play_hand_type is not None:
+                continue  # Serialized play counts persist across ordinary rounds.
             if spec.round_end_discards_min is not None:
                 end_value = tracking.get("end_discards")
                 trigger = (end_value is not None
@@ -169,7 +177,9 @@ class GrowthTracker:
                 except ValueError:
                     outcomes.append(None)
                     continue
-                if spec.hand_group is not None:
+                if spec.play_hand_type is not None:
+                    trigger = hand_type == spec.play_hand_type
+                elif spec.hand_group is not None:
                     members = rules["hand_groups"][spec.hand_group]
                     trigger = hand_type in members
                 else:
@@ -186,3 +196,12 @@ class GrowthTracker:
                 self._values[spec.name] += spec.amount
                 changed = True
         return changed
+
+    def hand_level_play_count(self, names, hand_type: str) -> int | None:
+        """Return a reliable serialized play count for candidate level upgrades."""
+        for name in names:
+            spec = BY_NAME.get(name)
+            if (spec is not None and spec.play_hand_type == hand_type
+                    and name in self._values):
+                return int(self._values[name])
+        return None

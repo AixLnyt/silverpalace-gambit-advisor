@@ -15,6 +15,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Dynamic desk-side reroll-cost recognition and reroll/next-round advice when no purchase is recommended; default lagers no longer require empty informant slots.
 - Hand-level tracking for all nine lagers; unique purchases (including an immediate reroll) apply verified upgrades, while ambiguous transitions block only potentially affected hand types.
 - 公信之冠 now adds credibility from the complete tracked hand-level sum and fails closed when any level is unknown.
+- After an observed purchase, 偏愛之冠 tracks two-pair plays across ordinary rounds and upgrades the fourth play before scoring it.
 - Desk-side/duel held-icon recognition, purchase-name tracking and scoring-even-card credibility bonuses for 偶合之冠.
 - Held-icon, multi-slot and session-purchase growth scoring for 雙射、節律、孤行之冠; observed plays accumulate values, while restarts, sales and missed transitions still suppress advice.
 - Restored the reviewed shop weight for 苦修 and classified 初衷之冠 as resource-only so it no longer blocks card advice.
