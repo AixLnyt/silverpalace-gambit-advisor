@@ -111,6 +111,8 @@
         { "when": { "hand_in": ["@pairish"], "variant": { "traitor_pair_mode": "replace" } }, "mul_cw": 0.25 }
       ] },
     { "id": "luck_crown", "name": "幸運之冠", "source": "bpl920118", "verified_in_game": false,
-      "effects": [{ "when": {}, "chance": { "p": 0.25, "add_cr": 3 } }] }
+      "effects": [{ "when": {}, "chance": { "p": 0.25, "add_cr": 3 } }] },
+    { "id": "heir_crown", "name": "儲君之冠", "source": "live-two-pair-1320", "verified_in_game": true,
+      "effects": [{ "when": {}, "add_cw_per_scored_card": 3, "add_cr_per_scored_card": 2 }] }
   ]
 }

@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from app.growth import BY_NAME, GrowthTracker
@@ -218,6 +220,27 @@ def test_solitary_does_not_grow_for_two_unscored_cards():
     tracking = {"reason": "play", "played": [list(spec) for spec in specs]}
     assert not tracker.observe_play(tracking, rules, items)
     assert tracker._values[name] == BY_NAME[name].initial
+
+
+def test_heir_crown_stops_scoring_after_observed_card_enhancement():
+    rules = load_rules()
+    heir = load_items(rules)["heir_crown"]
+    names = ("儲君之冠",)
+
+    tracker = GrowthTracker()
+    assert tracker.apply(names, (heir,), rules) == (heir,)
+    tracker.observe_seal_counter(1)
+    assert tracker.apply(names, (heir,), rules) == (heir,)
+    tracker.observe_seal_counter(0)
+    assert tracker.apply(names, (heir,), rules) == ()
+
+    # Direct shop application has no later consumable-counter transition.
+    tracker = GrowthTracker()
+    before = reading("賦權", 0)
+    after = replace(before, offers=(ShopOffer(0, None, None),))
+    tracker.observe_shop(before, ())
+    tracker.observe_shop(after, ())
+    assert tracker.apply(names, (heir,), rules) == ()
 
 
 def test_seal_counter_grows_collector_once_per_consumed_seal():

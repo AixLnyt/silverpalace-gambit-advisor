@@ -17,6 +17,7 @@ This file records public feature, documentation and usage changes. The format fo
 - 公信之冠 now adds credibility from the complete tracked hand-level sum and fails closed when any level is unknown.
 - After an observed purchase, 偏愛之冠 tracks two-pair plays across ordinary rounds and upgrades the fourth play before scoring it.
 - Held-icon and seal-use tracking for 火漆收藏家; each consumed seal adds ×0.1 credibility and the multiplier persists across ordinary rounds.
+- Held-icon recognition and unenhanced scoring-card bonuses for 儲君之冠: +3 Chuanwen and +2 credibility each, disabled conservatively after observed card enhancement.
 - Tracked play/reroll growth for 雙射、節律、孤行、籠絡、好事之徒 now survives ordinary round boundaries; sales, missed frames and new games still invalidate it.
 - Desk-side/duel held-icon recognition, purchase-name tracking and scoring-even-card credibility bonuses for 偶合之冠.
 - Held-icon, multi-slot and session-purchase growth scoring for 雙射、節律、孤行之冠; observed plays accumulate values, while restarts, sales and missed transitions still suppress advice.
@@ -27,7 +28,7 @@ This file records public feature, documentation and usage changes. The format fo
 - Hand-type, exact scored-card-count and remaining-discard effects for 孿生、默契、二進、飽和集、窮途之冠、親與愛及順與從.
 - Per-scored-K/Q credibility multipliers for 加冕.
 - All-played-card scoring for 輻射, merged suit groups for 同盟, and dynamic nine-card readiness for 特權.
-- Do not recommend 雙射之冠、苦修、儲君之冠 in the shop until their required state is visible.
+- Do not recommend 雙射之冠 or 苦修 in the shop until their required growth state is visible.
 - Fixed hand-type bonuses for 鏡中、流淌、同樂、三位之冠 and the distinct-rank bonus for 相衝突集.
 - Four-card straights/flushes, one-gap straights, and all-cards-as-persons modifiers.
 - Odd, even and person-card retriggers.

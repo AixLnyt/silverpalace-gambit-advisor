@@ -34,6 +34,7 @@ WHEN_KEYS = {"hand_in", "scored_suit", "scored_person", "scored_rank", "unscored
              "plays_left_eq", "discards_left_min", "variant"}
 EFFECT_KEYS = {"when", "add_cw", "add_cr", "add_cw_per_unscored",
                "add_cw_per_discard_left", "add_cw_per_scored_person", "add_cw_per_hand_level",
+               "add_cw_per_scored_card", "add_cr_per_scored_card",
                "add_cr_per_informant", "add_cr_per_scored_person",
                "add_cr_per_hand_level_sum",
                "add_cr_per_scored_suit_card", "add_cr_per_scored_even_card",

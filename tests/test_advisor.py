@@ -64,6 +64,22 @@ def test_favourite_crown_level_bonus_also_changes_all_hand_level_sum():
                   two_pair_play_count=4).score == 1144
 
 
+def test_heir_crown_adds_three_chuanwen_and_two_credibility_per_scored_card():
+    rules = load_rules()
+    heir = load_items(rules)["heir_crown"]
+    two_pair = cards((12, 0), (12, 1), (9, 2), (9, 3))
+    hand_type, scored = detect_hand(two_pair, rules, [heir])
+    assert hand_type == "TWO_PAIR"
+    # Live recording: TWO_PAIR level 2, Q/Q/9/9, four plain cards = 110x12.
+    assert score(two_pair, scored, hand_type, 2, [heir], rules).total == 1320
+
+    pair_with_kicker = cards((12, 0), (12, 1), (9, 2))
+    hand_type, scored = detect_hand(pair_with_kicker, rules, [heir])
+    assert hand_type == "PAIR" and len(scored) == 2
+    # The unscored kicker does not trigger a third copy of the bonus.
+    assert score(pair_with_kicker, scored, hand_type, 1, [heir], rules).total == 336
+
+
 def test_even_steven_adds_four_credibility_per_scored_even_card():
     rules = load_rules()
     even_steven = load_items(rules)["even_steven"]

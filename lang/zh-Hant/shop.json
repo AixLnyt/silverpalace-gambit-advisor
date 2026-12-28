@@ -32,7 +32,11 @@
       "shop/held_solitary_idle.png"
     ],
     "火漆收藏家": [
-      "shop/held_use_item.png"
+      "shop/held_use_item.png",
+      "shop/held_use_item_idle.png"
+    ],
+    "儲君之冠": [
+      "shop/held_heir.png"
     ]
   }
 }

@@ -44,6 +44,8 @@ SPECS = (
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
+HEIR_NAME = "儲君之冠"
+ENHANCING_SEALS = frozenset({"賦權", "升格", "威懾", "矯飾", "取悅"})
 
 
 class GrowthTracker:
@@ -51,6 +53,9 @@ class GrowthTracker:
         self._values: dict[str, float] = {}
         self._previous_shop = None
         self._previous_seal_counter = None
+        # 儲君 requires unenhanced scored cards. Until card marks are visible,
+        # any observed enhancing-seal purchase/use disables it for this session.
+        self._cards_enhanced = False
 
     def invalidate(self) -> None:
         self._values.clear()
@@ -81,6 +86,11 @@ class GrowthTracker:
     def observe_shop(self, reading, held_names) -> None:
         """Initialize only a name added by an unambiguous observed purchase."""
         previous = self._previous_shop
+        if previous is not None:
+            for old_offer, new_offer in zip(previous.offers, reading.offers):
+                if old_offer.name in ENHANCING_SEALS and new_offer.name != old_offer.name:
+                    # A purchase followed by reroll can change every offer at once.
+                    self._cards_enhanced = True
         self._previous_shop = reading
         self._previous_seal_counter = None
         used = reading.informants_used
@@ -99,11 +109,8 @@ class GrowthTracker:
             self._values[spec.name] = spec.initial
 
     def observe_seal_counter(self, count) -> bool:
-        """Grow 火漆收藏家 by the exactly observed number of consumed seals."""
+        """Track seal growth and disable unenhanced-card scoring after seal use."""
         name = "火漆收藏家"
-        if name not in self._values:
-            self._previous_seal_counter = count
-            return False
         if count is None:
             # Keep the last reliable count through a transient OCR gap. A later
             # reliable decrease still includes every consumed seal.
@@ -113,12 +120,17 @@ class GrowthTracker:
         if previous is None or count >= previous:
             return False
         used = previous - count
+        self._cards_enhanced = True
+        if name not in self._values:
+            return False
         self._values[name] += BY_NAME[name].amount * used
         return True
 
     def apply(self, names, items, rules) -> tuple[dict, ...]:
         """Add current value and this-play growth as ordinary scoring effects."""
-        result = [item for item in items if item.get("name") not in BY_NAME]
+        result = [item for item in items
+                  if item.get("name") not in BY_NAME
+                  and not (item.get("name") == HEIR_NAME and self._cards_enhanced)]
         for name in names:
             spec = BY_NAME.get(name)
             if spec is None or name not in self._values:
