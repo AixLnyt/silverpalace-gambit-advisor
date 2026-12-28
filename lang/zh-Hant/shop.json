@@ -30,6 +30,9 @@
     "孤行之冠": [
       "shop/held_solitary.png",
       "shop/held_solitary_idle.png"
+    ],
+    "火漆收藏家": [
+      "shop/held_use_item.png"
     ]
   }
 }

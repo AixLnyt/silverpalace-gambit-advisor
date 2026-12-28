@@ -14,8 +14,11 @@ from core.vision.panel import DigitResult
 
 COUNTER_Y = 692
 COUNTER_OFFSETS = {"discard": -245, "play": 290}
+SEAL_COUNTER_Y = 340
+SEAL_COUNTER_OFFSET = 677
 COUNTER_W, COUNTER_H = 20, 26
 COUNTER_DIGITS = frozenset(range(5))
+SEAL_COUNTER_DIGITS = frozenset(range(3))
 
 
 def extract_counter_glyph(cell: np.ndarray) -> Optional[np.ndarray]:
@@ -77,6 +80,23 @@ class CounterDigitLibrary(HUDDigitLibrary):
         return lib
 
 
+class SealDigitLibrary(CounterDigitLibrary):
+    """Independent exemplars for the right-side seal-use counter."""
+
+    @classmethod
+    def load(cls, root: Path) -> "SealDigitLibrary":
+        root = Path(root)
+        manifest = json.loads((root / "pack.json").read_text(encoding="utf-8"))
+        lib = cls()
+        for digit, files in manifest.get("seal_digit_glyph", {}).items():
+            for filename in files:
+                glyph = cv2.imread(str(root / filename), cv2.IMREAD_GRAYSCALE)
+                if glyph is None:
+                    raise ValueError(f"missing seal glyph {filename}")
+                lib.ex[int(digit)].append(glyph.astype(np.float32) / 255.0)
+        return lib
+
+
 @dataclass(frozen=True)
 class CounterReading:
     plays_left: Optional[int]
@@ -104,3 +124,21 @@ def read_counters(canvas: np.ndarray, lib: CounterDigitLibrary, *,
     count = int(play.best is not None) + int(discard.best is not None)
     status = "ok" if count == 2 else ("partial" if count == 1 else "no_counters")
     return CounterReading(play.best, discard.best, status, play, discard)
+
+
+def read_seal_counter(canvas: np.ndarray, lib: SealDigitLibrary, *,
+                      min_score: float = 0.80,
+                      min_margin: float = 0.08) -> Optional[int]:
+    """Read the current count from the right-side 火漆印章 n/2 label."""
+    cx = canvas.shape[1] // 2 + SEAL_COUNTER_OFFSET
+    x0, y0 = cx - COUNTER_W // 2, SEAL_COUNTER_Y - COUNTER_H // 2
+    if x0 < 0 or y0 < 0 or x0 + COUNTER_W > canvas.shape[1]:
+        return None
+    glyph = extract_counter_glyph(canvas[y0:y0 + COUNTER_H, x0:x0 + COUNTER_W])
+    if glyph is None:
+        return None
+    result = lib.classify(glyph)
+    if (result.best not in SEAL_COUNTER_DIGITS or result.score < min_score
+            or result.margin < min_margin):
+        return None
+    return result.best

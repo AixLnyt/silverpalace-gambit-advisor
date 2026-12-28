@@ -156,6 +156,7 @@ def test_missed_play_and_incomplete_sale_invalidate_growth():
 
 @pytest.mark.parametrize("name", [
     "雙射之冠", "節律之冠", "孤行之冠", "籠絡", "好事之徒", "偏愛之冠",
+    "火漆收藏家",
 ])
 def test_persistent_growth_survives_an_ordinary_round_reset(name):
     rules = load_rules()
@@ -217,3 +218,22 @@ def test_solitary_does_not_grow_for_two_unscored_cards():
     tracking = {"reason": "play", "played": [list(spec) for spec in specs]}
     assert not tracker.observe_play(tracking, rules, items)
     assert tracker._values[name] == BY_NAME[name].initial
+
+
+def test_seal_counter_grows_collector_once_per_consumed_seal():
+    rules = load_rules()
+    name = "火漆收藏家"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = purchased(name)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+    assert not tracker.observe_seal_counter(1)
+    assert tracker.observe_seal_counter(0)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 96
+    assert not tracker.observe_seal_counter(0)
+
+    # A refill establishes a new baseline; an OCR gap does not lose a later
+    # two-seal decrease, and both uses are applied together.
+    assert not tracker.observe_seal_counter(2)
+    assert not tracker.observe_seal_counter(None)
+    assert tracker.observe_seal_counter(0)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 114

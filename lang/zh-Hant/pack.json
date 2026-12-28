@@ -168,5 +168,17 @@
     "8": [],
     "9": []
   },
-  "counter_digit_glyph_note": "central play/discard counters; adaptive-polarity exemplars"
+  "counter_digit_glyph_note": "central play/discard counters; adaptive-polarity exemplars",
+  "seal_digit_glyph": {
+    "0": [
+      "seal_digit/d_0_0.png"
+    ],
+    "1": [
+      "seal_digit/d_1_0.png"
+    ],
+    "2": [
+      "seal_digit/d_2_0.png"
+    ]
+  },
+  "seal_digit_glyph_note": "right-side seal-use counter; independent from play/discard digits"
 }

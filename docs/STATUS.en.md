@@ -4,11 +4,11 @@
 
 [← Back to project home](../README.en.md)
 
-Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision experiments, development handoffs and raw observations remain local and are not published in the public repository.
+Updated: 2026-12-29. This page summarizes user-facing status. Detailed vision experiments, development handoffs and raw observations remain local and are not published in the public repository.
 
 ## Verification
 
-- Full suite: **612 passed, 5 skipped, 2 xfailed**.
+- Full suite: **617 passed, 5 skipped, 2 xfailed**.
 - Two xfails: FIVE／FLUSH_FIVE still lack real observations.
 - Same-round tracking remained available for all 1,689 stable replay observations. Five of six unique discard decisions adopted rule-invariant sampled indices; one retained its original advice.
 - All 28/28 latest desk-side frames read reroll cost 4 and recommend reroll; the read-only live advisor displayed the same recommendation. A second 28/28 post-reroll set reads balance 19 and cost 5, then recommends next round.
@@ -33,6 +33,7 @@ Updated: 2026-12-23. This page summarizes user-facing status. Detailed vision ex
 - 公信之冠 scoring uses the complete tracked hand-level sum and fails closed if any level is unknown.
 - After an observed purchase, 偏愛之冠 tracks two-pair plays across ordinary rounds and upgrades the fourth play before scoring it.
 - Tracked play/reroll growth for 雙射、節律、孤行、籠絡、好事之徒 survives ordinary rounds; sales, missed frames and new games still invalidate it.
+- Held-icon recognition and ×0.1-per-seal growth for 火漆收藏家, including transient OCR gaps and persistence across ordinary rounds.
 
 ## Remaining work
 

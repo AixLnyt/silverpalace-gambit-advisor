@@ -5,12 +5,14 @@ import cv2
 import numpy as np
 import pytest
 
-from core.vision.counters import (COUNTER_OFFSETS, CounterDigitLibrary,
-                                  read_counters)
+from core.vision.counters import (COUNTER_OFFSETS, SEAL_COUNTER_OFFSET,
+                                  CounterDigitLibrary, SealDigitLibrary,
+                                  read_counters, read_seal_counter)
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests/fixtures/vision"
 LIB = CounterDigitLibrary.load(ROOT / "lang/zh-Hant")
+SEAL_LIB = SealDigitLibrary.load(ROOT / "lang/zh-Hant")
 SAMPLES = json.loads((FIXTURES / "counters.json").read_text())["samples"]
 
 
@@ -68,3 +70,12 @@ def test_occluding_one_counter_keeps_the_other_independent():
 def test_blank_counters_fail_closed():
     result = read_counters(np.zeros((1080, 1920, 3), np.uint8), LIB)
     assert (result.plays_left, result.discards_left, result.status) == (None, None, "no_counters")
+
+
+@pytest.mark.parametrize("value", [0, 1])
+def test_real_seal_counters_and_blank_fail_closed(value):
+    image = cv2.imread(str(FIXTURES / f"seal_count_{value}.png"))
+    canvas = np.zeros((1080, 2580, 3), np.uint8)
+    canvas[280:390, 1800:2100] = image
+    assert read_seal_counter(canvas, SEAL_LIB) == value
+    assert read_seal_counter(np.zeros_like(canvas), SEAL_LIB) is None

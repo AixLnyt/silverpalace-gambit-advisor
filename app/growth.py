@@ -23,6 +23,7 @@ class GrowthSpec:
     round_end_discards_min: int | None = None
     round_end_plays_eq: int | None = None
     play_hand_type: str | None = None
+    seal_use: bool = False
 
 
 SPECS = (
@@ -39,6 +40,7 @@ SPECS = (
                round_end_plays_eq=3),
     GrowthSpec("favourite_crown", "偏愛之冠", "resource_only", 0, 1,
                play_hand_type="TWO_PAIR"),
+    GrowthSpec("use_item", "火漆收藏家", "mul_cr", 1, 0.1, seal_use=True),
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
@@ -48,9 +50,11 @@ class GrowthTracker:
     def __init__(self):
         self._values: dict[str, float] = {}
         self._previous_shop = None
+        self._previous_seal_counter = None
 
     def invalidate(self) -> None:
         self._values.clear()
+        self._previous_seal_counter = None
 
     def observe_held(self, used, held_names) -> None:
         if used == 0 or used is None or used != len(held_names):
@@ -78,6 +82,7 @@ class GrowthTracker:
         """Initialize only a name added by an unambiguous observed purchase."""
         previous = self._previous_shop
         self._previous_shop = reading
+        self._previous_seal_counter = None
         used = reading.informants_used
         self.observe_held(used, held_names)
         if used == 0 or used is None or used != len(held_names):
@@ -92,6 +97,24 @@ class GrowthTracker:
         if len(added) == 1:
             spec = BY_NAME[added[0]]
             self._values[spec.name] = spec.initial
+
+    def observe_seal_counter(self, count) -> bool:
+        """Grow 火漆收藏家 by the exactly observed number of consumed seals."""
+        name = "火漆收藏家"
+        if name not in self._values:
+            self._previous_seal_counter = count
+            return False
+        if count is None:
+            # Keep the last reliable count through a transient OCR gap. A later
+            # reliable decrease still includes every consumed seal.
+            return False
+        previous = self._previous_seal_counter
+        self._previous_seal_counter = count
+        if previous is None or count >= previous:
+            return False
+        used = previous - count
+        self._values[name] += BY_NAME[name].amount * used
+        return True
 
     def apply(self, names, items, rules) -> tuple[dict, ...]:
         """Add current value and this-play growth as ordinary scoring effects."""
@@ -108,7 +131,8 @@ class GrowthTracker:
                 effects[0]["mul_cr"] = spec.mul_cr_base + spec.mul_cr_step * (value / spec.amount)
             elif (spec.round_end_discards_min is None
                   and spec.round_end_plays_eq is None
-                  and spec.play_hand_type is None):
+                  and spec.play_hand_type is None
+                  and not spec.seal_use):
                 when = {}
                 if spec.hand_group is not None:
                     when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
@@ -169,7 +193,7 @@ class GrowthTracker:
         for item in informants:
             spec = BY_ID.get(item.get("id"))
             if (spec is None or spec.name not in self._values or spec.shop_reroll
-                    or spec.round_end_discards_min is not None
+                    or spec.seal_use or spec.round_end_discards_min is not None
                     or spec.round_end_plays_eq is not None):
                 continue
             outcomes = []

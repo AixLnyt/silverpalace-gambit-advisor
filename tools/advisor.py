@@ -23,6 +23,7 @@ from brain.shop import advise_shop
 from core import winapi
 from core.capture import WgcBackend
 from core.normalize import Normalizer, Rect
+from core.vision.counters import SealDigitLibrary, read_seal_counter
 from core.vision.hand import find_cards
 from core.vision.hud import HUDDigitLibrary
 from core.vision.shop import (ShopLibrary, read_informant_inventory, read_shop,
@@ -72,6 +73,7 @@ def run(args) -> int:
     shop_titles = ShopLibrary.load(ROOT / "lang" / "zh-Hant")
     shop_ocr = ShopTitleOCR(shop_titles.catalog_names)
     shop_digits = HUDDigitLibrary.load(ROOT / "lang" / "zh-Hant")
+    seal_digits = SealDigitLibrary.load(ROOT / "lang" / "zh-Hant")
     canvases = deque(maxlen=3)
     overlay = TutorialOverlay()
     presentation = TutorialMemory()
@@ -140,6 +142,7 @@ def run(args) -> int:
             held_items = tuple(item_by_name[name] for name in held_names
                                if name in item_by_name)
             growth.observe_held(used, held_names)
+            growth.observe_seal_counter(read_seal_counter(observation.canvas, seal_digits))
             held_items = growth.apply(held_names, held_items, session.rules)
             informants_uncertain = (used is not None and
                                     (not inventory.complete
