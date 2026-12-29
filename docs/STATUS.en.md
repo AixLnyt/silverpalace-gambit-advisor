@@ -35,6 +35,7 @@ Updated: 2026-12-29. This page summarizes user-facing status. Detailed vision ex
 - Tracked play/reroll growth for 雙射、節律、孤行、籠絡、好事之徒 survives ordinary rounds; sales, missed frames and new games still invalidate it.
 - Held-icon recognition and ×0.1-per-seal growth for 火漆收藏家, including transient OCR gaps and persistence across ordinary rounds.
 - 奸細 gains ×0.3 credibility per exactly observed destroyed J/Q/K. A real 衰變 recording confirmed K changing ×1→×1.3; growth persists across ordinary rounds and repeated partial-hand frames do not count twice.
+- 全成就者 gains ×0.3 credibility per distinct current-deck mark type. Exact seal purchases and uses update the type set without double-counting; destruction and unknown uses fail closed.
 - 儲君之冠 adds +3 Chuanwen and +2 credibility per unenhanced scoring card. A real level-2 Q/Q/9/9 two-pair recording scored the predicted 1320; observed card enhancement disables the bonus.
 
 ## Remaining work

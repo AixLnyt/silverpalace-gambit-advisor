@@ -133,6 +133,7 @@ def run(args) -> int:
                 time.sleep(0.08)
                 continue
             hand_levels.leave_shop()
+            growth.leave_shop()
             if len(canvases) < 3:
                 overlay.root.update()
                 continue
@@ -156,7 +157,7 @@ def run(args) -> int:
                 hand_levels=hand_levels.levels,
                 two_pair_play_count=growth.hand_level_play_count(held_names, "TWO_PAIR"))
             if hand_levels.observe_turn(record["context"]):
-                growth.invalidate()
+                growth.invalidate(new_game=True)
                 held_items = growth.apply(held_names, held_items, session.rules)
                 record = session.analyze(list(canvases), None, {
                     "kind": "advisor", "window_title": title,

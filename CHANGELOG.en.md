@@ -18,6 +18,7 @@ This file records public feature, documentation and usage changes. The format fo
 - After an observed purchase, 偏愛之冠 tracks two-pair plays across ordinary rounds and upgrades the fourth play before scoring it.
 - Held-icon and seal-use tracking for 火漆收藏家; each consumed seal adds ×0.1 credibility and the multiplier persists across ordinary rounds.
 - Held-icon and destroyed-person tracking for 奸細; each destroyed J/Q/K adds ×0.3 credibility, persists across ordinary rounds, and adjusts the expected hand size after confirmed destruction.
+- Held-icon and distinct-mark tracking for 全成就者; each exactly consumed mark type adds ×0.3 credibility once, while unknown sources and possible mark removal fail closed.
 - Held-icon recognition and unenhanced scoring-card bonuses for 儲君之冠: +3 Chuanwen and +2 credibility each, disabled conservatively after observed card enhancement.
 - Tracked play/reroll growth for 雙射、節律、孤行、籠絡、好事之徒 now survives ordinary round boundaries; sales, missed frames and new games still invalidate it.
 - Desk-side/duel held-icon recognition, purchase-name tracking and scoring-even-card credibility bonuses for 偶合之冠.

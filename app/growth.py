@@ -1,8 +1,10 @@
 """Session-local persistent informant growth, initialized only by observed purchases."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 
+from app.hand_levels import _purchased_offers
 from brain.advisor import _possible_rules
 from brain.score import Card, _played_suit_counts, detect_hand
 
@@ -25,6 +27,7 @@ class GrowthSpec:
     play_hand_type: str | None = None
     seal_use: bool = False
     destruction_person: bool = False
+    enhancement_variety: bool = False
 
 
 SPECS = (
@@ -43,11 +46,19 @@ SPECS = (
                play_hand_type="TWO_PAIR"),
     GrowthSpec("use_item", "火漆收藏家", "mul_cr", 1, 0.1, seal_use=True),
     GrowthSpec("spy", "奸細", "mul_cr", 1, 0.3, destruction_person=True),
+    GrowthSpec("mark_variety", "全成就者", "mul_cr", 1, 0.3,
+               enhancement_variety=True),
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
 HEIR_NAME = "儲君之冠"
-ENHANCING_SEALS = frozenset({"賦權", "升格", "威懾", "矯飾", "取悅"})
+# BuffType-bearing seals counted by 全成就者. Editions are not BuffTypes.
+MARK_SEALS = frozenset({"賦權", "升格", "鍊金", "嬗變", "熄跡", "獻禮", "枷鎖", "機遇"})
+SEAL_NAMES = MARK_SEALS | frozenset({
+    "溢流", "結晶", "振翅", "生息", "趨光", "威懾", "矯飾", "取悅", "裂變", "衰變",
+})
+ENHANCING_SEALS = MARK_SEALS | frozenset({"威懾", "矯飾", "取悅"})
+MARK_VARIETY_NAME = "全成就者"
 
 
 class GrowthTracker:
@@ -58,10 +69,40 @@ class GrowthTracker:
         # 儲君 requires unenhanced scored cards. Until card marks are visible,
         # any observed enhancing-seal purchase/use disables it for this session.
         self._cards_enhanced = False
+        # MarkVariety counts distinct BuffTypes across every live card zone.
+        # Purchased seals stay pending until an exact all-held-seals consumption.
+        self._active_marks: set[str] = set()
+        self._pending_seals = Counter()
+        self._enhancement_known = True
 
-    def invalidate(self) -> None:
+    def invalidate(self, *, new_game: bool = False) -> None:
         self._values.clear()
         self._previous_seal_counter = None
+        if new_game:
+            self._active_marks.clear()
+            self._pending_seals.clear()
+            self._enhancement_known = True
+            self._cards_enhanced = False
+
+    def leave_shop(self) -> None:
+        """Do not compare offers from two separate desk-side visits."""
+        self._previous_shop = None
+
+    def _mark_multiplier(self) -> float:
+        return 1 + BY_NAME[MARK_VARIETY_NAME].amount * len(self._active_marks)
+
+    def _enhancement_unknown(self) -> bool:
+        self._enhancement_known = False
+        self._pending_seals.clear()
+        return self._values.pop(MARK_VARIETY_NAME, None) is not None
+
+    def _refresh_mark_variety(self) -> bool:
+        if MARK_VARIETY_NAME not in self._values:
+            return False
+        value = self._mark_multiplier()
+        changed = self._values[MARK_VARIETY_NAME] != value
+        self._values[MARK_VARIETY_NAME] = value
+        return changed
 
     def observe_held(self, used, held_names) -> None:
         if used == 0 or used is None or used != len(held_names):
@@ -89,6 +130,11 @@ class GrowthTracker:
         """Initialize only a name added by an unambiguous observed purchase."""
         previous = self._previous_shop
         if previous is not None:
+            purchased = _purchased_offers(previous, reading)
+            if purchased is not None:
+                for offer in purchased:
+                    if offer.name in SEAL_NAMES:
+                        self._pending_seals[offer.name] += 1
             for old_offer, new_offer in zip(previous.offers, reading.offers):
                 if old_offer.name in ENHANCING_SEALS and new_offer.name != old_offer.name:
                     # A purchase followed by reroll can change every offer at once.
@@ -108,7 +154,11 @@ class GrowthTracker:
         added = [name for name in held_names if name in BY_NAME and name not in old_names]
         if len(added) == 1:
             spec = BY_NAME[added[0]]
-            self._values[spec.name] = spec.initial
+            if spec.enhancement_variety:
+                if self._enhancement_known:
+                    self._values[spec.name] = self._mark_multiplier()
+            else:
+                self._values[spec.name] = spec.initial
 
     def observe_seal_counter(self, count) -> bool:
         """Track seal growth and disable unenhanced-card scoring after seal use."""
@@ -123,10 +173,21 @@ class GrowthTracker:
             return False
         used = previous - count
         self._cards_enhanced = True
-        if name not in self._values:
-            return False
-        self._values[name] += BY_NAME[name].amount * used
-        return True
+        changed = False
+        # Exact only when every held seal was consumed and all were purchased
+        # through unambiguous shop transitions. Otherwise the used type is unknown.
+        if previous == used and sum(self._pending_seals.values()) == used:
+            for seal in self._pending_seals:
+                if seal in MARK_SEALS:
+                    self._active_marks.add(seal)
+            self._pending_seals.clear()
+            changed |= self._refresh_mark_variety()
+        else:
+            changed |= self._enhancement_unknown()
+        if name in self._values:
+            self._values[name] += BY_NAME[name].amount * used
+            changed = True
+        return changed
 
     def apply(self, names, items, rules) -> tuple[dict, ...]:
         """Add current value and this-play growth as ordinary scoring effects."""
@@ -146,7 +207,8 @@ class GrowthTracker:
             elif (spec.round_end_discards_min is None
                   and spec.round_end_plays_eq is None
                   and spec.play_hand_type is None
-                  and not spec.seal_use and not spec.destruction_person):
+                  and not spec.seal_use and not spec.destruction_person
+                  and not spec.enhancement_variety):
                 when = {}
                 if spec.hand_group is not None:
                     when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
@@ -191,11 +253,12 @@ class GrowthTracker:
         reason = tracking.get("reason")
         played_raw = tracking.get("played") or ()
         if reason == "destruction":
+            # Any live BuffType may have been the last copy on a destroyed card.
+            changed = self._enhancement_unknown() if self._active_marks else False
             destroyed = [Card(*card) for card in tracking.get("destroyed") or ()]
             persons = sum(card.rank >= 11 for card in destroyed)
             if not persons:
-                return False
-            changed = False
+                return changed
             for spec in SPECS:
                 if spec.destruction_person and spec.name in self._values:
                     self._values[spec.name] += spec.amount * persons
@@ -214,11 +277,13 @@ class GrowthTracker:
             self._values.clear()
             return changed
         played = [Card(*card) for card in played_raw]
-        changed = False
+        # 獻禮 can randomly destroy its marked card when played.
+        changed = self._enhancement_unknown() if "獻禮" in self._active_marks else False
         for item in informants:
             spec = BY_ID.get(item.get("id"))
             if (spec is None or spec.name not in self._values or spec.shop_reroll
                     or spec.seal_use or spec.destruction_person
+                    or spec.enhancement_variety
                     or spec.round_end_discards_min is not None
                     or spec.round_end_plays_eq is not None):
                 continue

@@ -151,6 +151,17 @@ def test_spy_held_icon_is_recognized_in_duel_and_shop_slots():
         assert library.classify_held(canvas, 2) == "奸細"
 
 
+def test_mark_variety_held_icon_is_recognized_in_duel_and_shop_slots():
+    library = ShopLibrary.load(LANG)
+    image = cv2.imread(str(LANG / "shop" / "held_mark_variety.png"), cv2.IMREAD_COLOR)
+    for base_y, _ in HELD_Y_OPTIONS:
+        canvas = np.zeros((1080, 1920, 3), np.uint8)
+        x0 = canvas.shape[1] // 2 + HELD_X_OFFSET[0]
+        y0 = base_y + 2 * HELD_Y_PITCH
+        canvas[y0:y0 + image.shape[0], x0:x0 + image.shape[1]] = image
+        assert library.classify_held(canvas, 2) == "全成就者"
+
+
 def test_non_shop_and_occluded_titles_fail_closed():
     hand = load_fixture(ROOT / "tests" / "fixtures" / "vision" / "full_score_pair6.jpg")
     assert not read(hand).is_shop

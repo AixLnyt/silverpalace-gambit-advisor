@@ -267,6 +267,106 @@ def test_spy_grows_by_point_three_per_destroyed_person_only():
     assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 114
 
 
+def buy_seal(tracker, informant, seal):
+    before = reading(seal, 1 if informant else 0,
+                     (informant,) if informant else ())
+    tracker.observe_shop(before, (informant,) if informant else ())
+    after = replace(reading(None, 1 if informant else 0,
+                            (informant,) if informant else ()), money=95)
+    tracker.observe_shop(after, (informant,) if informant else ())
+
+
+def test_mark_variety_counts_each_exactly_consumed_mark_type_once():
+    rules = load_rules()
+    name = "全成就者"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = purchased(name)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+
+    # Buying a seal does not enhance a card until its counter is consumed.
+    buy_seal(tracker, name, "賦權")
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+    assert not tracker.observe_seal_counter(1)
+    assert tracker.observe_seal_counter(0)
+    items = tracker.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "mul_cr": 1.3}]
+    assert fixed_score(specs, rules, items) == 114
+
+    # A second copy of the same BuffType is still only one variety.
+    buy_seal(tracker, name, "賦權")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 114
+
+    buy_seal(tracker, name, "升格")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    items = tracker.apply((name,), (), rules)
+    assert abs(items[0]["effects"][0]["mul_cr"] - 1.6) < 1e-9
+    assert not tracker.observe_play({"reason": "target_reset"}, rules, items)
+    assert tracker.apply((name,), (), rules) == items
+
+
+def test_mark_variety_requires_known_seals_and_surviving_cards():
+    rules = load_rules()
+    name = "全成就者"
+    tracker = purchased(name)
+    assert not tracker.observe_seal_counter(1)
+    # A seal already held before tracking has an unknown type.
+    assert tracker.observe_seal_counter(0)
+    assert tracker.apply((name,), (), rules) == ()
+
+    tracker = purchased(name)
+    buy_seal(tracker, name, "賦權")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    assert tracker.observe_play({"reason": "destruction", "destroyed": [[10, 0]]},
+                                rules, ())
+    assert tracker.apply((name,), (), rules) == ()
+
+    # Non-mark seals are safe when their purchase and sole use are both exact.
+    tracker = purchased(name)
+    buy_seal(tracker, name, "衰變")
+    tracker.observe_seal_counter(1)
+    assert not tracker.observe_seal_counter(0)
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [
+        {"when": {}, "mul_cr": 1}]
+
+
+def test_mark_variety_mixed_seals_and_gift_play_fail_closed():
+    rules = load_rules()
+    name = "全成就者"
+    tracker = purchased(name)
+    buy_seal(tracker, name, "賦權")
+    buy_seal(tracker, name, "衰變")
+    assert not tracker.observe_seal_counter(2)
+    assert tracker.observe_seal_counter(1)
+    assert tracker.apply((name,), (), rules) == ()
+
+    tracker = purchased(name)
+    buy_seal(tracker, name, "獻禮")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    items = tracker.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "mul_cr": 1.3}]
+    assert tracker.observe_play({"reason": "play", "played": [[7, 0], [7, 1]]},
+                                rules, items)
+    assert tracker.apply((name,), (), rules) == ()
+
+
+def test_mark_variety_purchase_uses_previously_established_mark_types():
+    rules = load_rules()
+    name = "全成就者"
+    tracker = GrowthTracker()
+    buy_seal(tracker, None, "賦權")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    tracker.observe_shop(reading(name, 0), ())
+    tracker.observe_shop(reading(None, 1, (name,)), (name,))
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [
+        {"when": {}, "mul_cr": 1.3}]
+
+
 def test_seal_counter_grows_collector_once_per_consumed_seal():
     rules = load_rules()
     name = "火漆收藏家"
