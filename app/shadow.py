@@ -84,9 +84,13 @@ class ShadowSession:
                         "reason": "target/total/plays_left/discards_left are not observed"}
         else:
             reached_readiness = True
+            expected_size = hand_size(self._card_tracker.expected_hand_size, informants)
+            if vote.n_cards == hand_size(self._card_tracker.hand_size, informants):
+                # A round reset may restore the original hand size immediately.
+                expected_size = vote.n_cards
             readiness, self._prev_signature = assess_readiness(
                 vote, hud_frames=hud_frames, counter_frames=counter_frames, panel=panel,
-                expected_hand_size=hand_size(self.expected_hand_size, informants),
+                expected_hand_size=expected_size,
                 previous_signature=self._prev_signature, settle=self.settle,
                 require_idle_panel=self.require_idle_panel)
             if not readiness.ready:
@@ -96,7 +100,8 @@ class ShadowSession:
                 tracking = self._card_tracker.observe({
                     "hand": hand_data,
                     "readiness": {"ready": readiness.ready},
-                    "context": asdict(context)})
+                    "context": asdict(context),
+                    "panel": None if panel is None else {"status": panel.status}})
                 cards = [Card(rank, suit) for rank, suit in vote.cards]
                 if self.tutorial:
                     informants = tuple(informants)
@@ -131,6 +136,7 @@ class ShadowSession:
                 "hand": hand_data,
                 "readiness": None if readiness is None else {"ready": readiness.ready},
                 "context": None if context is None else asdict(context),
+                "panel": None if panel is None else {"status": panel.status},
             })
         return {
             "schema_version": 3,
@@ -167,7 +173,8 @@ class ShadowSession:
                          "seen": len(tracking.seen),
                          "remaining": None if tracking.remaining is None
                          else len(tracking.remaining), "reason": tracking.reason,
-                         "played": [tuple(card) for card in tracking.played]},
+                         "played": [tuple(card) for card in tracking.played],
+                         "destroyed": [(card.rank, card.suit) for card in tracking.destroyed]},
             "decision": decision,
         }
 

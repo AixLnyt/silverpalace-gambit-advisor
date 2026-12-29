@@ -55,6 +55,25 @@ def test_single_play_and_discard_union_new_cards_across_transitional_gaps():
     assert len(discarded.seen) == 10 and len(discarded.remaining) == 42
 
 
+def test_confirmed_person_destruction_reduces_hand_size_until_next_round():
+    state = tracker()
+    state.observe(row())
+    partial = H8[1:]
+    destroyed = state.observe(row(partial, ready=False))
+    assert destroyed.status == "unavailable"
+    assert destroyed.reason == "destruction"
+    assert destroyed.destroyed == (Card(13, 3),)
+    assert state.expected_hand_size == 7
+
+    repeated = state.observe(row(partial))
+    assert repeated.reason == "destruction" and repeated.destroyed == ()
+    assert state.expected_hand_size == 7
+
+    reset = state.observe(row(target=225))
+    assert reset.reason == "target_reset"
+    assert state.expected_hand_size == 8
+
+
 def test_new_target_and_counter_reset_clear_seen_cards():
     for kwargs in ({"target": 225}, {"total": 0, "plays": 4, "discards": 4}):
         state = tracker()

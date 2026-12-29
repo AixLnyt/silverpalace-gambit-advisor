@@ -158,7 +158,7 @@ def test_missed_play_and_incomplete_sale_invalidate_growth():
 
 @pytest.mark.parametrize("name", [
     "雙射之冠", "節律之冠", "孤行之冠", "籠絡", "好事之徒", "偏愛之冠",
-    "火漆收藏家",
+    "火漆收藏家", "奸細",
 ])
 def test_persistent_growth_survives_an_ordinary_round_reset(name):
     rules = load_rules()
@@ -241,6 +241,30 @@ def test_heir_crown_stops_scoring_after_observed_card_enhancement():
     tracker.observe_shop(before, ())
     tracker.observe_shop(after, ())
     assert tracker.apply(names, (heir,), rules) == ()
+
+
+def test_spy_grows_by_point_three_per_destroyed_person_only():
+    rules = load_rules()
+    name = "奸細"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = purchased(name)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+
+    nonperson = {"reason": "destruction", "destroyed": [[10, 0]]}
+    assert not tracker.observe_play(nonperson, rules, ())
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+
+    person = {"reason": "destruction", "destroyed": [[13, 3]]}
+    assert tracker.observe_play(person, rules, ())
+    items = tracker.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "mul_cr": 1.3}]
+    assert fixed_score(specs, rules, items) == 114
+
+    repeated = {"reason": "destruction", "destroyed": []}
+    assert not tracker.observe_play(repeated, rules, items)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 114
+    assert not tracker.observe_play({"reason": "target_reset"}, rules, items)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 114
 
 
 def test_seal_counter_grows_collector_once_per_consumed_seal():

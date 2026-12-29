@@ -24,6 +24,7 @@ class GrowthSpec:
     round_end_plays_eq: int | None = None
     play_hand_type: str | None = None
     seal_use: bool = False
+    destruction_person: bool = False
 
 
 SPECS = (
@@ -41,6 +42,7 @@ SPECS = (
     GrowthSpec("favourite_crown", "偏愛之冠", "resource_only", 0, 1,
                play_hand_type="TWO_PAIR"),
     GrowthSpec("use_item", "火漆收藏家", "mul_cr", 1, 0.1, seal_use=True),
+    GrowthSpec("spy", "奸細", "mul_cr", 1, 0.3, destruction_person=True),
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
@@ -144,7 +146,7 @@ class GrowthTracker:
             elif (spec.round_end_discards_min is None
                   and spec.round_end_plays_eq is None
                   and spec.play_hand_type is None
-                  and not spec.seal_use):
+                  and not spec.seal_use and not spec.destruction_person):
                 when = {}
                 if spec.hand_group is not None:
                     when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
@@ -188,6 +190,17 @@ class GrowthTracker:
         """Apply an exactly observed play; missed actions invalidate every value."""
         reason = tracking.get("reason")
         played_raw = tracking.get("played") or ()
+        if reason == "destruction":
+            destroyed = [Card(*card) for card in tracking.get("destroyed") or ()]
+            persons = sum(card.rank >= 11 for card in destroyed)
+            if not persons:
+                return False
+            changed = False
+            for spec in SPECS:
+                if spec.destruction_person and spec.name in self._values:
+                    self._values[spec.name] += spec.amount * persons
+                    changed = True
+            return changed
         if reason == "target_reset":
             return self._observe_round_end(tracking)
         if reason not in {"fresh_round", "repeat", "discard", "play"}:
@@ -205,7 +218,8 @@ class GrowthTracker:
         for item in informants:
             spec = BY_ID.get(item.get("id"))
             if (spec is None or spec.name not in self._values or spec.shop_reroll
-                    or spec.seal_use or spec.round_end_discards_min is not None
+                    or spec.seal_use or spec.destruction_person
+                    or spec.round_end_discards_min is not None
                     or spec.round_end_plays_eq is not None):
                 continue
             outcomes = []
