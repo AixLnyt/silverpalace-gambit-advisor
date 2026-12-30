@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 from dataclasses import dataclass
 
 from app.hand_levels import _purchased_offers
@@ -65,6 +66,7 @@ MARK_VARIETY_NAME = "全成就者"
 STONE_CROWN_NAME = "混沌之冠"
 STONE_SEAL_NAME = "嬗變"
 COPY_SEAL_NAME = "裂變"
+MAGIC_NAME = "獨角之冠"
 
 
 class GrowthTracker:
@@ -87,6 +89,12 @@ class GrowthTracker:
         self._deck_total: int | None = None
         self._deck_total_loss = False
         self._deck_addition_unknown = False
+        # 獨角之冠 permanently enhances the scoring card of every HIGH play.
+        # Remember those exact identities across rounds; unknown transitions
+        # disable the item rather than forgetting a random persistent BuffType.
+        self._magic_enhanced: set[Card] = set()
+        self._magic_unknown = False
+        self._magic_item = None
 
     def invalidate(self, *, new_game: bool = False) -> None:
         self._values.clear()
@@ -100,6 +108,9 @@ class GrowthTracker:
             self._deck_total = None
             self._deck_total_loss = False
             self._deck_addition_unknown = False
+            self._magic_enhanced.clear()
+            self._magic_unknown = False
+            self._magic_item = None
 
     def leave_shop(self) -> None:
         """Do not compare offers from two separate desk-side visits."""
@@ -261,9 +272,25 @@ class GrowthTracker:
 
     def apply(self, names, items, rules) -> tuple[dict, ...]:
         """Add current value and this-play growth as ordinary scoring effects."""
-        result = [item for item in items
-                  if item.get("name") not in BY_NAME
-                  and not (item.get("name") == HEIR_NAME and self._cards_enhanced)]
+        result = []
+        for item in items:
+            name = item.get("name")
+            if name in BY_NAME or (name == HEIR_NAME and self._cards_enhanced):
+                continue
+            if name == MAGIC_NAME:
+                self._magic_item = deepcopy(item)
+                if self._magic_unknown:
+                    continue
+                item = deepcopy(item)
+                for effect in item.get("effects", []):
+                    if effect.get("random_high_buff"):
+                        effect["enhanced_cards"] = [[card.rank, card.suit] for card in sorted(
+                        self._magic_enhanced, key=lambda card: (card.rank, card.suit))]
+            result.append(item)
+        if (MAGIC_NAME not in names and self._magic_item is not None
+                and (self._magic_enhanced or self._magic_unknown)):
+            # Selling the crown does not remove enhancements already in the deck.
+            result.append(deepcopy(self._magic_item))
         for name in names:
             spec = BY_NAME.get(name)
             if spec is None or name not in self._values:
@@ -350,6 +377,10 @@ class GrowthTracker:
         if reason not in {"fresh_round", "repeat", "discard", "play"}:
             changed = bool(self._values)
             self._values.clear()
+            if (reason not in {"mid_round_start", "no_hand"}
+                    and any(item.get("name") == MAGIC_NAME for item in informants)):
+                self._magic_unknown = True
+                changed = True
             return changed
         if reason != "play":
             return False
@@ -360,6 +391,28 @@ class GrowthTracker:
         played = [Card(*card) for card in played_raw]
         # 獻禮 can randomly destroy its marked card when played.
         changed = self._enhancement_unknown() if "獻禮" in self._active_marks else False
+        if any(item.get("name") == MAGIC_NAME for item in informants):
+            outcomes = []
+            for possible in _possible_rules(rules):
+                try:
+                    hand_type, scored = detect_hand(played, possible, informants)
+                except ValueError:
+                    outcomes.append(None)
+                    continue
+                enhanced = ([] if hand_type != "HIGH" else
+                            [card for card in scored if not card.is_stone])
+                outcomes.append(enhanced)
+            if not outcomes or any(value is None for value in outcomes):
+                self._magic_unknown = True
+                changed = True
+            else:
+                enhanced = {card for cards in outcomes for card in cards}
+                if enhanced:
+                    self._magic_enhanced.update(enhanced)
+                    self._cards_enhanced = True
+                    changed |= self._enhancement_unknown()
+                    changed |= self._stone_unknown()
+                    changed = True
         for item in informants:
             spec = BY_ID.get(item.get("id"))
             if (spec is None or spec.name not in self._values or spec.shop_reroll

@@ -64,7 +64,7 @@ def _played_suit_counts(played, informants):
 
 def score(played, scored, hand_type, level, informants, rules, *,
           plays_left=None, discards_left=0, held=0, strict=False,
-          hand_level_sum=None) -> Score:
+          hand_level_sum=None, _magic_buff=None) -> Score:
     limit = rules["limits"]["max_play_cards"]
     if len(played) > limit:
         raise ValueError("too many played cards")
@@ -73,6 +73,43 @@ def score(played, scored, hand_type, level, informants, rules, *,
     if any(ef.get("score_all_played")
            for inf in informants for ef in inf.get("effects", [])):
         scored = played
+
+    magic = next((ef for inf in informants for ef in inf.get("effects", [])
+                  if ef.get("random_high_buff")), None)
+    if _magic_buff is None and magic is not None:
+        enhanced = {tuple(card) for card in magic.get("enhanced_cards", [])}
+        if any((card.rank, card.suit) in enhanced for card in played):
+            raise ValueError("a played card has an unknown persistent random buff")
+        targets = [card for card in scored if not card.is_stone]
+        target = targets[0] if targets else None
+        if hand_type == "HIGH" and len(targets) > 1:
+            raise ValueError("multiple independent random buff targets are unsupported")
+        if hand_type == "HIGH" and target is not None:
+            # MagicJoker uniformly applies BuffTypes 1..8 before per-card scoring.
+            # Average the eight complete, already rounded outcomes, just as the
+            # scorer does for other probabilistic effects.
+            totals = [score(played, scored, hand_type, level, informants, rules,
+                            plays_left=plays_left, discards_left=discards_left,
+                            held=held, strict=strict, hand_level_sum=hand_level_sum,
+                            _magic_buff=buff).total
+                      for buff in range(1, 9)]
+            return Score(chuanwen=sum(totals) / len(totals), credibility=1,
+                         round_mode=rules["variants"]["round_mode"],
+                         notes=["expected:magic_crown"])
+
+    magic_target = (next((card for card in scored if not card.is_stone), None)
+                    if _magic_buff is not None else None)
+
+    def effective_stone(card):
+        return card.is_stone or (_magic_buff == 8 and card == magic_target)
+
+    def card_pip(card):
+        if effective_stone(card):
+            return STONE_CHIPS
+        value = pip(card, rules)
+        if _magic_buff == 1 and card == magic_target:
+            value += 30
+        return value
 
     h = rules["hands"][hand_type]
     lv = max(level - 1, 0)
@@ -88,20 +125,23 @@ def score(played, scored, hand_type, level, informants, rules, *,
     retrigger_persons = sum(ef.get("retrigger_persons", 0)
                             for inf in informants for ef in inf.get("effects", []))
     def card_triggers(card):
+        if effective_stone(card):
+            return 0
         person = all_persons or rules["deck"]["person_min"] <= card.rank <= rules["deck"]["person_max"]
         return (retrigger_odd * (card.rank in {1, 3, 5, 7, 9})
                 + retrigger_even * (card.rank in {2, 4, 6, 8, 10})
                 + retrigger_persons * person)
     # StoneCard always contributes 50 chips, independently of the ordinary-pip
     # variant. It is also always appended to scoringCards by HandRecognizer.
-    out.chuanwen += sum(STONE_CHIPS for c in scored if c.is_stone)
+    out.chuanwen += sum(card_pip(c) * (1 + card_triggers(c))
+                        for c in scored if effective_stone(c))
     if rules["variants"]["pips_add_to_chuanwen"]:
-        out.chuanwen += sum(pip(c, rules) * (1 + card_triggers(c))
-                            for c in scored if not c.is_stone)
+        out.chuanwen += sum(card_pip(c) * (1 + card_triggers(c))
+                            for c in scored if not effective_stone(c))
 
-    persons = [c for c in scored if not c.is_stone and (
+    persons = [c for c in scored if not effective_stone(c) and (
         all_persons or rules["deck"]["person_min"] <= c.rank <= rules["deck"]["person_max"])]
-    scored_suit_counts = Counter(c.suit for c in scored if not c.is_stone)
+    scored_suit_counts = Counter(c.suit for c in scored if not effective_stone(c))
     unscored = (held if rules["variants"]["unscored_scope"] == "held"
                 else len(played) - len(scored))
     ctx = {
@@ -111,11 +151,13 @@ def score(played, scored, hand_type, level, informants, rules, *,
         "scored_suits": {c.suit for c in scored},
         "scored_suit_counts": scored_suit_counts,
         "played_suit_counts": _played_suit_counts(played, informants),
-        "scored_rank_counts": Counter(c.rank for c in scored),
+        "scored_rank_counts": Counter(c.rank for c in scored if not effective_stone(c)),
         "scored_count": len(scored),
-        "scored_nonstone_count": sum(not c.is_stone for c in scored),
-        "scored_even": sum(c.rank in {2, 4, 6, 8, 10} for c in scored),
-        "scored_odd": sum(c.rank in {1, 3, 5, 7, 9} for c in scored),
+        "scored_nonstone_count": sum(not effective_stone(c) for c in scored),
+        "scored_even": sum(c.rank in {2, 4, 6, 8, 10} and not effective_stone(c)
+                           for c in scored),
+        "scored_odd": sum(c.rank in {1, 3, 5, 7, 9} and not effective_stone(c)
+                          for c in scored),
         "scored_persons": len(persons),
         "unscored": unscored,
         "plays_left": plays_left,
@@ -126,6 +168,12 @@ def score(played, scored, hand_type, level, informants, rules, *,
     acc = {"add_cw": 0.0, "add_cr": 0.0, "mul_cw": 1.0, "mul_cr": 1.0,
            "mul_total": 1.0, "chuanwen": out.chuanwen,
            "credibility": out.credibility, "notes": []}
+    if magic_target is not None:
+        triggers = 1 + card_triggers(magic_target)
+        if _magic_buff in {2, 7}:  # MultCard; LuckyCard expectation = .2 * 20
+            acc["add_cr"] += 4 * triggers
+        elif _magic_buff == 4:    # GlassCard
+            acc["mul_cr"] *= 2 ** triggers
     effects.apply(informants, ctx, acc, order=rules["variants"]["effect_order"],
                   strict=strict)
 

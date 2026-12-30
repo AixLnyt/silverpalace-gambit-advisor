@@ -46,6 +46,10 @@
     ],
     "混沌之冠": [
       "shop/held_stone_count.png"
+    ],
+    "獨角之冠": [
+      "shop/held_magic.png",
+      "shop/held_magic_idle.png"
     ]
   }
 }

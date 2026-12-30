@@ -112,6 +112,8 @@
       ] },
     { "id": "luck_crown", "name": "幸運之冠", "source": "bpl920118", "verified_in_game": false,
       "effects": [{ "when": {}, "chance": { "p": 0.25, "add_cr": 3 } }] },
+    { "id": "magic_crown", "name": "獨角之冠", "source": "alt3ri-lua+live-stone-60", "verified_in_game": true,
+      "effects": [{ "when": {}, "random_high_buff": true, "enhanced_cards": [] }] },
     { "id": "heir_crown", "name": "儲君之冠", "source": "live-two-pair-1320", "verified_in_game": true,
       "effects": [{ "when": {}, "add_cw_per_scored_card": 3, "add_cr_per_scored_card": 2 }] }
   ]

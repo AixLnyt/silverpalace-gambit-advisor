@@ -3,6 +3,7 @@ from dataclasses import replace
 import pytest
 
 from app.growth import BY_NAME, GrowthTracker
+from brain.advisor import TurnContext, advise
 from brain.rules import load_items, load_rules
 from brain.score import Card, detect_hand, score
 from core.vision.shop import ShopOffer, ShopReading
@@ -437,3 +438,61 @@ def test_seal_counter_grows_collector_once_per_consumed_seal():
     assert not tracker.observe_seal_counter(None)
     assert tracker.observe_seal_counter(0)
     assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 114
+
+
+def test_magic_crown_averages_all_uniform_buffs_and_preserves_pair_scores():
+    rules = load_rules()
+    magic = load_items(rules)["magic_crown"]
+    high = [Card(1, 0)]
+    hand_type, scored = detect_hand(high, rules, [magic])
+    assert hand_type == "HIGH"
+    branches = [51, 105, 21, 42, 21, 21, 105, 60]
+    assert [score(high, scored, hand_type, 1, [magic], rules,
+                  _magic_buff=buff).total for buff in range(1, 9)] == branches
+    assert score(high, scored, hand_type, 1, [magic], rules).total == 53
+    assert fixed_score(((11, 0), (11, 1)), rules, [magic]) == 100
+    hand = cards(((13, 0), (12, 0), (11, 0), (11, 1),
+                  (7, 1), (6, 0), (6, 1), (3, 1)))
+    decision = advise(hand, rules, TurnContext(225, 60, 3, 3), [magic])
+    assert (decision.status, decision.kind, decision.indices,
+            decision.score, decision.hand_type) == (
+                "ok", "play", (2, 3, 5, 6), 144, "TWO_PAIR")
+
+
+def test_magic_crown_tracks_persistent_enhanced_card_identities():
+    rules = load_rules()
+    name = "獨角之冠"
+    magic = load_items(rules)["magic_crown"]
+    tracker = GrowthTracker()
+    items = tracker.apply((name,), (magic,), rules)
+    assert fixed_score(((1, 0),), rules, items) == 53
+    assert tracker.observe_play({"reason": "play", "played": [[1, 0]]}, rules, items)
+    items = tracker.apply((name,), (magic,), rules)
+    assert fixed_score(((11, 0), (11, 1)), rules, items) == 100
+    with pytest.raises(ValueError, match="persistent random buff"):
+        fixed_score(((1, 0),), rules, items)
+
+    # Ordinary rounds do not erase card enhancements; explicit new games do.
+    tracker.observe_play({"reason": "target_reset", "played": []}, rules, items)
+    items = tracker.apply((name,), (magic,), rules)
+    with pytest.raises(ValueError, match="persistent random buff"):
+        fixed_score(((1, 0),), rules, items)
+    tracker.invalidate(new_game=True)
+    items = tracker.apply((name,), (magic,), rules)
+    assert fixed_score(((1, 0),), rules, items) == 53
+
+
+def test_magic_crown_non_high_play_and_missed_transition_fail_safely():
+    rules = load_rules()
+    name = "獨角之冠"
+    magic = load_items(rules)["magic_crown"]
+    tracker = GrowthTracker()
+    items = tracker.apply((name,), (magic,), rules)
+    assert not tracker.observe_play({"reason": "mid_round_start", "played": []},
+                                    rules, items)
+    assert not tracker.observe_play(
+        {"reason": "play", "played": [[11, 0], [11, 1]]}, rules, items)
+    items = tracker.apply((name,), (magic,), rules)
+    assert fixed_score(((1, 0),), rules, items) == 53
+    assert tracker.observe_play({"reason": "missed_transition", "played": []}, rules, items)
+    assert tracker.apply((name,), (magic,), rules) == ()
