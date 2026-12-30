@@ -24,6 +24,7 @@ from core import winapi
 from core.capture import WgcBackend
 from core.normalize import Normalizer, Rect
 from core.vision.counters import SealDigitLibrary, read_seal_counter
+from core.vision.deck import DeckCounterOCR
 from core.vision.hand import find_cards
 from core.vision.hud import HUDDigitLibrary
 from core.vision.shop import (ShopLibrary, read_informant_inventory, read_shop,
@@ -84,6 +85,7 @@ def run(args) -> int:
     informants_uncertain = False
     inventory = InformantInventory()
     growth = GrowthTracker()
+    deck_ocr = DeckCounterOCR()
     hand_levels = HandLevelTracker()
     item_by_name = {item["name"]: item for item in load_items(session.rules).values()}
     held_items = ()
@@ -144,6 +146,8 @@ def run(args) -> int:
                                if name in item_by_name)
             growth.observe_held(used, held_names)
             growth.observe_seal_counter(read_seal_counter(observation.canvas, seal_digits))
+            if "混沌之冠" in held_names:
+                growth.observe_deck_total(deck_ocr.read(observation.canvas))
             held_items = growth.apply(held_names, held_items, session.rules)
             informants_uncertain = (used is not None and
                                     (not inventory.complete

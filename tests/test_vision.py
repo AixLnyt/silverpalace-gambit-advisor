@@ -58,6 +58,18 @@ def test_selection_frame_marks_the_raised_slots(canvases):
     assert "selection-aware" in lay.notes[0]
 
 
+def test_live_stone_hand_reads_all_eight_cards(shipped_lib):
+    import cv2
+    image = cv2.imread(str(V.FIX / "live_stone_hand.jpg"))
+    reading = read_hand(image, shipped_lib)
+    vote = vote_hand([reading, reading, reading])
+    assert vote.stable and vote.confirmed
+    assert [(slot.rank, slot.suit) for slot in vote.slots] == [
+        (1, 1), (11, 2), (11, 1), (10, 1),
+        (8, 3), (6, 2), (5, 3), (0, -1),
+    ]
+
+
 @pytest.mark.parametrize("name,lifted", [
     (V.SELECTION_SINGLE, [False, True] + [False] * 6),
     (V.SELECTION_EDGE, [True, True] + [False] * 6),

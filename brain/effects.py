@@ -40,7 +40,7 @@ def _deltas(ef: dict, ctx: dict, n_inf: int):
     add_cw += ef.get("add_cw_per_unscored", 0) * ctx["unscored"]
     add_cw += ef.get("add_cw_per_discard_left", 0) * ctx["discards_left"]
     add_cw += ef.get("add_cw_per_scored_person", 0) * ctx["scored_persons"]
-    add_cw += ef.get("add_cw_per_scored_card", 0) * ctx["scored_count"]
+    add_cw += ef.get("add_cw_per_scored_card", 0) * ctx["scored_nonstone_count"]
     add_cw += ef.get("add_cw_per_hand_level", 0) * ctx["hand_level"]
     add_cw += ef.get("add_cw_per_scored_odd_card", 0) * ctx["scored_odd"]
     add_cr = ef.get("add_cr", 0)
@@ -49,7 +49,7 @@ def _deltas(ef: dict, ctx: dict, n_inf: int):
     add_cr += ef.get("add_cr_per_hand_level_sum", 0) * (ctx["hand_level_sum"] or 0)
     add_cr += ef.get("add_cr_per_informant", 0) * n_inf
     add_cr += ef.get("add_cr_per_scored_person", 0) * ctx["scored_persons"]
-    add_cr += ef.get("add_cr_per_scored_card", 0) * ctx["scored_count"]
+    add_cr += ef.get("add_cr_per_scored_card", 0) * ctx["scored_nonstone_count"]
     suit = ef.get("when", {}).get("scored_suit")
     add_cr += (ef.get("add_cr_per_scored_suit_card", 0)
                * ctx["scored_suit_counts"].get(suit, 0))

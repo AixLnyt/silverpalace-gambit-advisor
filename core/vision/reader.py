@@ -4,8 +4,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+import cv2
 import numpy as np
 
+from brain.score import STONE_RANK, STONE_SUIT
 from core.vision.hand import HandLayout, find_cards
 from core.vision.rank import RankLibrary, read_rank
 from core.vision.suit import read_suit
@@ -61,6 +63,19 @@ class HandReading:
         return self.ok and all(c.confirmed for c in self.cards)
 
 
+def is_stone_card(card: np.ndarray) -> bool:
+    """Recognize the uniform grey, no-rank/no-suit 混沌印記 face conservatively."""
+    if card.size == 0:
+        return False
+    hsv = cv2.cvtColor(card, cv2.COLOR_BGR2HSV)
+    # Ordinary cards are mostly white; a stone is mostly mid-grey and almost
+    # entirely desaturated. Requiring both properties avoids grey UI/back cards.
+    white = (card.min(axis=2) > 205) & (hsv[:, :, 1] < 40)
+    grey = card.mean(axis=2) > 70
+    return (float(white.mean()) < 0.20 and float(grey.mean()) > 0.70
+            and float(np.percentile(hsv[:, :, 1], 90)) < 40)
+
+
 def read_hand(canvas: np.ndarray, lib: RankLibrary, *, min_score: float = 0.85,
               min_margin: float = 0.08) -> HandReading:
     lay = find_cards(canvas)
@@ -69,6 +84,10 @@ def read_hand(canvas: np.ndarray, lib: RankLibrary, *, min_score: float = 0.85,
     out = []
     for c in lay.cards:
         card = c.crop(canvas)
+        if is_stone_card(card):
+            out.append(CardReading(c.index, STONE_RANK, STONE_SUIT,
+                                   "ok", "ok", c.lifted, 1.0))
+            continue
         rd = read_rank(card, lib, min_score=min_score, min_margin=min_margin,
                        use_br=not c.lifted)
         st = read_suit(card)

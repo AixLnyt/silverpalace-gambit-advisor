@@ -28,6 +28,7 @@ class GrowthSpec:
     seal_use: bool = False
     destruction_person: bool = False
     enhancement_variety: bool = False
+    stone_count: bool = False
 
 
 SPECS = (
@@ -48,6 +49,8 @@ SPECS = (
     GrowthSpec("spy", "奸細", "mul_cr", 1, 0.3, destruction_person=True),
     GrowthSpec("mark_variety", "全成就者", "mul_cr", 1, 0.3,
                enhancement_variety=True),
+    GrowthSpec("stone_count", "混沌之冠", "add_cw", 0, 25,
+               stone_count=True),
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
@@ -59,6 +62,9 @@ SEAL_NAMES = MARK_SEALS | frozenset({
 })
 ENHANCING_SEALS = MARK_SEALS | frozenset({"威懾", "矯飾", "取悅"})
 MARK_VARIETY_NAME = "全成就者"
+STONE_CROWN_NAME = "混沌之冠"
+STONE_SEAL_NAME = "嬗變"
+COPY_SEAL_NAME = "裂變"
 
 
 class GrowthTracker:
@@ -74,6 +80,13 @@ class GrowthTracker:
         self._active_marks: set[str] = set()
         self._pending_seals = Counter()
         self._enhancement_known = True
+        # 混沌之冠 counts live StoneCards in every zone. Exact 嬗變 uses and
+        # observed deck-total increases initialize/update this persistent count;
+        # ordinary-card destruction must not be mistaken for stone destruction.
+        self._stone_count: int | None = 0
+        self._deck_total: int | None = None
+        self._deck_total_loss = False
+        self._deck_addition_unknown = False
 
     def invalidate(self, *, new_game: bool = False) -> None:
         self._values.clear()
@@ -83,6 +96,10 @@ class GrowthTracker:
             self._pending_seals.clear()
             self._enhancement_known = True
             self._cards_enhanced = False
+            self._stone_count = 0
+            self._deck_total = None
+            self._deck_total_loss = False
+            self._deck_addition_unknown = False
 
     def leave_shop(self) -> None:
         """Do not compare offers from two separate desk-side visits."""
@@ -103,6 +120,50 @@ class GrowthTracker:
         changed = self._values[MARK_VARIETY_NAME] != value
         self._values[MARK_VARIETY_NAME] = value
         return changed
+
+    def _refresh_stone_crown(self) -> bool:
+        if self._stone_count is None:
+            return False
+        value = BY_NAME[STONE_CROWN_NAME].amount * self._stone_count
+        changed = self._values.get(STONE_CROWN_NAME, 0) != value
+        self._values[STONE_CROWN_NAME] = value
+        return changed
+
+    def _stone_unknown(self) -> bool:
+        self._stone_count = None
+        return self._values.pop(STONE_CROWN_NAME, None) is not None
+
+    def observe_deck_total(self, total) -> None:
+        """Track passive stone additions without treating normal copies as stones."""
+        if not isinstance(total, int) or total < 0 or total > 200:
+            return
+        previous = self._deck_total
+        self._deck_total = total
+        if previous is None:
+            if self._deck_addition_unknown:
+                self._stone_unknown()
+            elif total >= 52 and self._stone_count is not None:
+                inferred = total - 52
+                if inferred > self._stone_count:
+                    self._stone_count = inferred
+            elif STONE_CROWN_NAME in self._values and self._stone_count == 0:
+                self._stone_count = None
+            self._refresh_stone_crown()
+            return
+        delta = total - previous
+        if delta > 0:
+            if self._deck_addition_unknown:
+                self._stone_unknown()
+            elif STONE_CROWN_NAME in self._values and self._stone_count is not None:
+                self._stone_count += delta
+            self._refresh_stone_crown()
+        elif delta < 0:
+            # The exact destroyed hand cards arrive through RoundCardTracker.
+            self._deck_total_loss = True
+        else:
+            # A complete held-icon read can restore scoring after a transient
+            # inventory OCR gap; the deck total itself has not changed.
+            self._refresh_stone_crown()
 
     def observe_held(self, used, held_names) -> None:
         if used == 0 or used is None or used != len(held_names):
@@ -157,6 +218,9 @@ class GrowthTracker:
             if spec.enhancement_variety:
                 if self._enhancement_known:
                     self._values[spec.name] = self._mark_multiplier()
+            elif spec.stone_count:
+                if self._stone_count is not None:
+                    self._values[spec.name] = spec.amount * self._stone_count
             else:
                 self._values[spec.name] = spec.initial
 
@@ -180,10 +244,16 @@ class GrowthTracker:
             for seal in self._pending_seals:
                 if seal in MARK_SEALS:
                     self._active_marks.add(seal)
+                if seal == STONE_SEAL_NAME and self._stone_count is not None:
+                    self._stone_count += self._pending_seals[seal]
+                if seal == COPY_SEAL_NAME:
+                    self._deck_addition_unknown = True
             self._pending_seals.clear()
             changed |= self._refresh_mark_variety()
+            changed |= self._refresh_stone_crown()
         else:
             changed |= self._enhancement_unknown()
+            changed |= self._stone_unknown()
         if name in self._values:
             self._values[name] += BY_NAME[name].amount * used
             changed = True
@@ -198,6 +268,8 @@ class GrowthTracker:
             spec = BY_NAME.get(name)
             if spec is None or name not in self._values:
                 continue
+            if spec.stone_count and (self._stone_count is None or not self._values[name]):
+                continue
             value = self._values[name]
             effects = ([{"when": {}, "resource_only": True}]
                        if spec.play_hand_type is not None
@@ -208,7 +280,7 @@ class GrowthTracker:
                   and spec.round_end_plays_eq is None
                   and spec.play_hand_type is None
                   and not spec.seal_use and not spec.destruction_person
-                  and not spec.enhancement_variety):
+                  and not spec.enhancement_variety and not spec.stone_count):
                 when = {}
                 if spec.hand_group is not None:
                     when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
@@ -256,6 +328,11 @@ class GrowthTracker:
             # Any live BuffType may have been the last copy on a destroyed card.
             changed = self._enhancement_unknown() if self._active_marks else False
             destroyed = [Card(*card) for card in tracking.get("destroyed") or ()]
+            stones = sum(card.is_stone for card in destroyed)
+            if stones and self._stone_count is not None:
+                self._stone_count = max(0, self._stone_count - stones)
+                changed |= self._refresh_stone_crown()
+            self._deck_total_loss = False
             persons = sum(card.rank >= 11 for card in destroyed)
             if not persons:
                 return changed
@@ -265,7 +342,11 @@ class GrowthTracker:
                     changed = True
             return changed
         if reason == "target_reset":
-            return self._observe_round_end(tracking)
+            changed = self._observe_round_end(tracking)
+            if self._deck_total_loss:
+                changed |= self._stone_unknown()
+                self._deck_total_loss = False
+            return changed
         if reason not in {"fresh_round", "repeat", "discard", "play"}:
             changed = bool(self._values)
             self._values.clear()
@@ -283,7 +364,7 @@ class GrowthTracker:
             spec = BY_ID.get(item.get("id"))
             if (spec is None or spec.name not in self._values or spec.shop_reroll
                     or spec.seal_use or spec.destruction_person
-                    or spec.enhancement_variety
+                    or spec.enhancement_variety or spec.stone_count
                     or spec.round_end_discards_min is not None
                     or spec.round_end_plays_eq is not None):
                 continue

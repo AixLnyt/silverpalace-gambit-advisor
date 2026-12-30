@@ -7,6 +7,10 @@ from functools import lru_cache
 from brain import effects
 
 EPS = 1e-9
+# 混沌印記在影像與遊戲邏輯中都沒有點數或花色；保留一個可序列化的卡片值，
+# 讓既有 hand/tracking JSON 仍以 (rank, suit) 表示。
+STONE_RANK, STONE_SUIT = 0, -1
+STONE_CHIPS = 50
 # EPS 的方向必須與取整方向一致：落在邊界 ±EPS 內的值一律視為邊界本身。
 _ROUND = {"floor": lambda x: math.floor(x + EPS),
           "ceil": lambda x: math.ceil(x - EPS),
@@ -17,6 +21,10 @@ _ROUND = {"floor": lambda x: math.floor(x + EPS),
 class Card:
     rank: int
     suit: int
+
+    @property
+    def is_stone(self) -> bool:
+        return self.rank == STONE_RANK and self.suit == STONE_SUIT
 
 
 @dataclass
@@ -34,6 +42,8 @@ class Score:
 
 
 def pip(card: Card, rules: dict) -> int:
+    if card.is_stone:
+        return STONE_CHIPS
     if card.rank == 1:
         return rules["deck"]["ace_pip"]
     if card.rank <= 10:
@@ -48,7 +58,8 @@ def is_win(total: int, target: int, rules: dict) -> bool:
 def _played_suit_counts(played, informants):
     merge_suits = any(ef.get("merge_suits")
                       for inf in informants for ef in inf.get("effects", []))
-    return Counter((c.suit in {1, 2}) if merge_suits else c.suit for c in played)
+    return Counter((c.suit in {1, 2}) if merge_suits else c.suit
+                   for c in played if not c.is_stone)
 
 
 def score(played, scored, hand_type, level, informants, rules, *,
@@ -81,13 +92,16 @@ def score(played, scored, hand_type, level, informants, rules, *,
         return (retrigger_odd * (card.rank in {1, 3, 5, 7, 9})
                 + retrigger_even * (card.rank in {2, 4, 6, 8, 10})
                 + retrigger_persons * person)
+    # StoneCard always contributes 50 chips, independently of the ordinary-pip
+    # variant. It is also always appended to scoringCards by HandRecognizer.
+    out.chuanwen += sum(STONE_CHIPS for c in scored if c.is_stone)
     if rules["variants"]["pips_add_to_chuanwen"]:
-        out.chuanwen += sum(pip(c, rules) * (1 + card_triggers(c)) for c in scored)
+        out.chuanwen += sum(pip(c, rules) * (1 + card_triggers(c))
+                            for c in scored if not c.is_stone)
 
-    persons = list(scored) if all_persons else [
-        c for c in scored
-        if rules["deck"]["person_min"] <= c.rank <= rules["deck"]["person_max"]]
-    scored_suit_counts = Counter(c.suit for c in scored)
+    persons = [c for c in scored if not c.is_stone and (
+        all_persons or rules["deck"]["person_min"] <= c.rank <= rules["deck"]["person_max"])]
+    scored_suit_counts = Counter(c.suit for c in scored if not c.is_stone)
     unscored = (held if rules["variants"]["unscored_scope"] == "held"
                 else len(played) - len(scored))
     ctx = {
@@ -99,6 +113,7 @@ def score(played, scored, hand_type, level, informants, rules, *,
         "played_suit_counts": _played_suit_counts(played, informants),
         "scored_rank_counts": Counter(c.rank for c in scored),
         "scored_count": len(scored),
+        "scored_nonstone_count": sum(not c.is_stone for c in scored),
         "scored_even": sum(c.rank in {2, 4, 6, 8, 10} for c in scored),
         "scored_odd": sum(c.rank in {1, 3, 5, 7, 9} for c in scored),
         "scored_persons": len(persons),
@@ -156,8 +171,8 @@ def _take(cards, ranks):
     return picked
 
 
-def _detect_hand_uncached(cards, rules, merge_suits=False,
-                          short_straight_flush=False, straight_gap=False):
+def _detect_regular_hand_uncached(cards, rules, merge_suits=False,
+                                  short_straight_flush=False, straight_gap=False):
     if not cards:
         raise ValueError("no cards")
     if len(cards) > rules["limits"]["max_play_cards"]:
@@ -206,6 +221,23 @@ def _detect_hand_uncached(cards, rules, merge_suits=False,
     if pairs:
         return "PAIR", [c for c in cards if c.rank == pairs[0]][:2]
     return "HIGH", [max(cards, key=lambda c: pip(c, rules))]
+
+
+def _detect_hand_uncached(cards, rules, merge_suits=False,
+                          short_straight_flush=False, straight_gap=False):
+    if not cards:
+        raise ValueError("no cards")
+    if len(cards) > rules["limits"]["max_play_cards"]:
+        raise ValueError(f"{len(cards)} cards > max_play_cards")
+    stones = [card for card in cards if card.is_stone]
+    regular = [card for card in cards if not card.is_stone]
+    if not regular:
+        return "HIGH", stones
+    hand_type, scored = _detect_regular_hand_uncached(
+        regular, rules, merge_suits, short_straight_flush, straight_gap)
+    # Pinned HandRecognizer appends every played StoneCard to scoringCards even
+    # when it is not part of the ordinary poker combination.
+    return hand_type, stones + scored
 
 
 @lru_cache(maxsize=65536)

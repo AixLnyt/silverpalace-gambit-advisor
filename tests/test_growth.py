@@ -367,6 +367,59 @@ def test_mark_variety_purchase_uses_previously_established_mark_types():
         {"when": {}, "mul_cr": 1.3}]
 
 
+def test_stone_crown_uses_deck_total_and_tracks_passive_and_exact_destruction():
+    rules = load_rules()
+    name = "混沌之冠"
+    specs = ((7, 0), (7, 1), (0, -1))
+    tracker = GrowthTracker()
+    assert tracker.apply((name,), (), rules) == ()
+    tracker.observe_deck_total(53)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 238
+    tracker.observe_deck_total(54)  # next-round 混沌召喚 adds one stone
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 288
+
+    tracker.observe_deck_total(53)
+    tracker.observe_play({"reason": "destruction", "destroyed": [(7, 0)]}, rules, ())
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 288
+    tracker.observe_deck_total(52)
+    tracker.observe_play({"reason": "destruction", "destroyed": [(0, -1)]}, rules, ())
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 238
+
+
+def test_stone_crown_counts_exact_transformation_but_not_unknown_copy():
+    rules = load_rules()
+    name = "混沌之冠"
+    tracker = GrowthTracker()
+    tracker.observe_deck_total(52)
+    buy_seal(tracker, None, "嬗變")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "add_cw": 25}]
+
+    other = GrowthTracker()
+    other.observe_deck_total(52)
+    buy_seal(other, None, "裂變")
+    other.observe_seal_counter(1)
+    other.observe_seal_counter(0)
+    other.observe_deck_total(53)
+    assert other.apply((name,), (), rules) == ()
+
+    # A copy used before the first deck OCR must not later be inferred as stone.
+    before_reading = GrowthTracker()
+    buy_seal(before_reading, None, "裂變")
+    before_reading.observe_seal_counter(1)
+    before_reading.observe_seal_counter(0)
+    before_reading.observe_deck_total(53)
+    assert before_reading.apply((name,), (), rules) == ()
+
+    # The same fail-closed rule applies when the consumed seal type is unknown.
+    unknown_seal = GrowthTracker()
+    unknown_seal.observe_seal_counter(1)
+    unknown_seal.observe_seal_counter(0)
+    unknown_seal.observe_deck_total(53)
+    assert unknown_seal.apply((name,), (), rules) == ()
+
+
 def test_seal_counter_grows_collector_once_per_consumed_seal():
     rules = load_rules()
     name = "火漆收藏家"

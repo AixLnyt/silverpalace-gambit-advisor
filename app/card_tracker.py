@@ -172,6 +172,10 @@ class RoundCardTracker:
                     else:
                         self.reason = "unexpected_change"
                 self.seen.update(cards)
+        if any(card.is_stone for card in cards):
+            # The exact replacement deck contains additional live StoneCards;
+            # disable sampling while retaining exact destruction observations.
+            self._reliable = False
         played_cards = ()
         if self.reason == "play" and self._reliable:
             played_cards = tuple(previous_cards - current_cards)

@@ -52,13 +52,21 @@ def white_mask(img: np.ndarray) -> np.ndarray:
     return (img.min(axis=2) > WHITE_MIN) & (hsv[:, :, 1] < SAT_MAX)
 
 
+def card_mask(img: np.ndarray) -> np.ndarray:
+    # 混沌印記把整張牌面變成無點數、無花色的灰色石紋。它的亮度低於普通
+    # 白牌，但仍明顯高於牌桌與黑邊；只在手牌帶定位時納入這種灰牌。
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    stone = (img.min(axis=2) > 70) & (hsv[:, :, 1] < 10)
+    return white_mask(img) | stone
+
+
 def find_strip(canvas: np.ndarray, half_width: int = 700, y_from: float = 0.55):
     """回傳 (x, y, w, h) 或 None。搜尋範圍：畫布下方、水平置中 ±half_width。"""
     H, W = canvas.shape[:2]
     cx = W // 2
     xa, xb = max(0, cx - half_width), min(W, cx + half_width)
     ya = int(H * y_from)
-    m = white_mask(canvas[ya:, xa:xb])
+    m = card_mask(canvas[ya:, xa:xb])
     rows = m.mean(axis=1) > 0.20
     if not rows.any():
         return None
@@ -79,7 +87,7 @@ def strip_gaps(canvas: np.ndarray, strip, min_run: int = 9) -> list:
     """牌帶範圍內連續「幾乎沒有牌面」的欄段（缺牌、被 UI 遮住）。牌界暗帶只有約 3 px，
     min_run 以上才算缺口。回傳 [(x_start, length), ...]（畫布座標）。"""
     x, y, w, h = strip
-    frac = white_mask(canvas[y:y + h, x:x + w]).mean(axis=0)
+    frac = card_mask(canvas[y:y + h, x:x + w]).mean(axis=0)
     low = np.concatenate([[False], frac < 0.45, [False]])
     idx = np.flatnonzero(np.diff(low.view(np.int8)))
     return [(int(x + a), int(b - a)) for a, b in zip(idx[::2], idx[1::2]) if b - a >= min_run]
@@ -89,6 +97,11 @@ def split_cards(canvas: np.ndarray, strip) -> HandLayout:
     if strip is None:
         return HandLayout(False, None, (), ("no card strip found",))
     x, y, w, h = strip
+    # Grey stone highlights can extend the detected strip by a few pixels. Snap
+    # back to the long-established unselected card height before cropping ranks.
+    if abs(h - CARD_H_C) <= 4 and abs((y + h) - NORMAL_BOTTOM_C) <= 4:
+        y, h = round(NORMAL_TOP_C), round(CARD_H_C)
+        strip = (x, y, w, h)
     gaps = strip_gaps(canvas, strip)
     if gaps:
         return HandLayout(False, strip, (), (f"strip has gaps (missing or covered card?): {gaps}",))

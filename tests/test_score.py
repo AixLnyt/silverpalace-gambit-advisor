@@ -39,6 +39,24 @@ def test_hand_base(spec, ht, total):
     assert score(c, sc, got, 1, [], rules()).total == total
 
 
+def test_stone_cards_always_score_fifty_without_rank_or_suit():
+    stone = Card(0, -1)
+    hand_type, scored = detect_hand([stone], RULES)
+    assert hand_type == "HIGH" and scored == [stone]
+    assert score([stone], scored, hand_type, 1, [], rules()).total == 60
+
+    played = cards([(7, 0), (7, 1), (0, -1)])
+    hand_type, scored = detect_hand(played, RULES)
+    assert hand_type == "PAIR" and Card(0, -1) in scored and len(scored) == 3
+    assert score(played, scored, hand_type, 1, [], rules()).total == 160
+
+
+def test_stone_does_not_trigger_unenhanced_per_card_bonuses():
+    played = cards([(7, 0), (7, 1), (0, -1)])
+    hand_type, scored = detect_hand(played, RULES, [INF["heir_crown"]])
+    assert score(played, scored, hand_type, 1, [INF["heir_crown"]], RULES).total == 600
+
+
 def test_ace_high_straight():
     c = cards([(10, 0), (11, 1), (12, 2), (13, 3), (1, 0)])
     ht, sc = detect_hand(c, rules())

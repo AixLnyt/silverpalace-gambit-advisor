@@ -1067,7 +1067,8 @@
       "DescID": 1691000372,
       "DescImgPath": "/Game/UI/Common/Atlas/Icon/Balatro/JokerCards/T_JokerCards_StoneJoker.T_JokerCards_StoneJoker",
       "name": "混沌之冠",
-      "description": "牌組中每有<H_Yellow_30_A>1</>張<H_Yellow_30_A><EnhancementColor><hyperlink id=\"308\">混沌印記</></></>傳聞\n<H_Blue_30_A>+{0}</>傳聞"
+      "description": "牌組中每有<H_Yellow_30_A>1</>張<H_Yellow_30_A><EnhancementColor><hyperlink id=\"308\">混沌印記</></></>傳聞\n<H_Blue_30_A>+{0}</>傳聞",
+      "weights": [25, 0]
     },
     {
       "kind": "informant",

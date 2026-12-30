@@ -220,6 +220,14 @@ def test_ocr_retries_single_word_mode_after_an_ambiguous_line_read(monkeypatch):
     assert calls == ["7", "8"]
 
 
+def test_live_stone_crown_held_icon_is_recognized():
+    import cv2
+    from tests import vision_fixtures as V
+    image = cv2.imread(str(V.FIX / "live_stone_hand.jpg"))
+    assert read_informant_inventory(image, ShopLibrary.load(LANG),
+                                    HUDDigitLibrary.load(LANG)) == (1, 5, ("混沌之冠",))
+
+
 def test_catalog_has_all_effect_records_and_ocr_repairs_only_unique_near_matches():
     import json
     catalog = json.loads((LANG / "shop_catalog.json").read_text(encoding="utf-8"))

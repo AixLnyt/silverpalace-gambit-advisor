@@ -38,6 +38,13 @@ def test_fresh_hand_and_repeat_expose_exact_remaining_deck():
     assert repeat.seen == first.seen and repeat.remaining == first.remaining
 
 
+def test_stone_hand_does_not_claim_an_exact_normal_only_remaining_deck():
+    state = tracker()
+    result = state.observe(row(H8[:-1] + ((0, -1),)))
+    assert result.status == "unavailable"
+    assert result.remaining is None
+
+
 def test_single_play_and_discard_union_new_cards_across_transitional_gaps():
     state = tracker()
     state.observe(row())
