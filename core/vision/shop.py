@@ -31,6 +31,7 @@ HELD_ICON_BOX = (35, 4, 83, 53)  # ignore the shared ticket frame and selection 
 # 奸細 and 強盜 share effectively identical ticket art. Their selected tooltip
 # title is the only reliable visual discriminator.
 AMBIGUOUS_HELD_NAMES = frozenset({"奸細", "強盜"})
+TOOLTIP_VALUE_NAMES = frozenset({"奸細", "強盜", "投機者"})
 HELD_TOOLTIP_X_OFFSETS = (-550, -270)
 HELD_TOOLTIP_Y_OFFSETS = (20, 65)
 HELD_CURRENT_X_OFFSETS = (-530, -340)
@@ -200,6 +201,17 @@ def _held_informant_names(canvas: np.ndarray, titles: ShopLibrary, used: int,
                                 growth_values[title] = value
                         break
             name = confirmed
+        if (name in TOOLTIP_VALUE_NAMES and name not in AMBIGUOUS_HELD_NAMES
+                and growth_values is not None and ocr is not None):
+            for base_y, _ in HELD_Y_OPTIONS:
+                dy0, dy1 = HELD_CURRENT_Y_OFFSETS
+                dx0, dx1 = HELD_CURRENT_X_OFFSETS
+                y0 = base_y + slot * HELD_Y_PITCH + dy0
+                y1 = base_y + slot * HELD_Y_PITCH + dy1
+                value = ocr.read_current(canvas[y0:y1, cx + dx0:cx + dx1], name)
+                if value is not None:
+                    growth_values[name] = value
+                    break
         if name is not None:
             names.append(name)
     return tuple(names)

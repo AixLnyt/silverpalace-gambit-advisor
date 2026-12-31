@@ -53,6 +53,9 @@
     ],
     "強盜": [
       "shop/held_robber.png"
+    ],
+    "投機者": [
+      "shop/held_gambler.png"
     ]
   }
 }

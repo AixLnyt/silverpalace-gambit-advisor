@@ -29,6 +29,7 @@ class GrowthSpec:
     seal_use: bool = False
     destruction_person: bool = False
     destruction_any: bool = False
+    lucky_trigger: bool = False
     enhancement_variety: bool = False
     stone_count: bool = False
 
@@ -50,6 +51,7 @@ SPECS = (
     GrowthSpec("use_item", "火漆收藏家", "mul_cr", 1, 0.1, seal_use=True),
     GrowthSpec("spy", "奸細", "mul_cr", 1, 0.3, destruction_person=True),
     GrowthSpec("card_destruction", "強盜", "add_cw", 0, 20, destruction_any=True),
+    GrowthSpec("lucky_trigger", "投機者", "mul_cr", 1, 0.2, lucky_trigger=True),
     GrowthSpec("mark_variety", "全成就者", "mul_cr", 1, 0.3,
                enhancement_variety=True),
     GrowthSpec("stone_count", "混沌之冠", "add_cw", 0, 25,
@@ -69,6 +71,8 @@ STONE_CROWN_NAME = "混沌之冠"
 STONE_SEAL_NAME = "嬗變"
 COPY_SEAL_NAME = "裂變"
 MAGIC_NAME = "獨角之冠"
+GAMBLER_NAME = "投機者"
+LUCKY_SEAL_NAME = "機遇"
 
 
 class GrowthTracker:
@@ -124,7 +128,8 @@ class GrowthTracker:
     def _enhancement_unknown(self) -> bool:
         self._enhancement_known = False
         self._pending_seals.clear()
-        return self._values.pop(MARK_VARIETY_NAME, None) is not None
+        changed = self._values.pop(MARK_VARIETY_NAME, None) is not None
+        return self._values.pop(GAMBLER_NAME, None) is not None or changed
 
     def _refresh_mark_variety(self) -> bool:
         if MARK_VARIETY_NAME not in self._values:
@@ -190,7 +195,8 @@ class GrowthTracker:
         changed = False
         for name, value in values.items():
             spec = BY_NAME.get(name)
-            if spec is None or not (spec.destruction_person or spec.destruction_any):
+            if spec is None or not (spec.destruction_person or spec.destruction_any
+                                    or spec.lucky_trigger):
                 continue
             changed |= self._values.get(name) != value
             self._values[name] = value
@@ -310,6 +316,9 @@ class GrowthTracker:
                 continue
             if spec.stone_count and (self._stone_count is None or not self._values[name]):
                 continue
+            if spec.lucky_trigger and (LUCKY_SEAL_NAME in self._active_marks
+                                       or not self._enhancement_known):
+                continue
             value = self._values[name]
             effects = ([{"when": {}, "resource_only": True}]
                        if spec.play_hand_type is not None
@@ -320,7 +329,7 @@ class GrowthTracker:
                   and spec.round_end_plays_eq is None
                   and spec.play_hand_type is None
                   and not spec.seal_use and not spec.destruction_person
-                  and not spec.destruction_any
+                  and not spec.destruction_any and not spec.lucky_trigger
                   and not spec.enhancement_variety and not spec.stone_count):
                 when = {}
                 if spec.hand_group is not None:
@@ -441,7 +450,7 @@ class GrowthTracker:
             spec = BY_ID.get(item.get("id"))
             if (spec is None or spec.name not in self._values or spec.shop_reroll
                     or spec.seal_use or spec.destruction_person
-                    or spec.destruction_any
+                    or spec.destruction_any or spec.lucky_trigger
                     or spec.enhancement_variety or spec.stone_count
                     or spec.round_end_discards_min is not None
                     or spec.round_end_plays_eq is not None):

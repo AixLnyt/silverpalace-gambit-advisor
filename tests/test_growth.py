@@ -159,7 +159,7 @@ def test_missed_play_and_incomplete_sale_invalidate_growth():
 
 @pytest.mark.parametrize("name", [
     "雙射之冠", "節律之冠", "孤行之冠", "籠絡", "好事之徒", "偏愛之冠",
-    "火漆收藏家", "奸細", "強盜",
+    "火漆收藏家", "奸細", "強盜", "投機者",
 ])
 def test_persistent_growth_survives_an_ordinary_round_reset(name):
     rules = load_rules()
@@ -300,6 +300,26 @@ def test_robber_recovers_current_chuanwen_from_selected_tooltip():
     assert tracker.observe_tooltip_values({name: 40})
     items = tracker.apply((name,), (), rules)
     assert fixed_score(specs, rules, items) == fixed_score(specs, rules) + 80
+
+
+def test_gambler_restores_multiplier_and_blocks_when_lucky_card_identity_is_unknown():
+    rules = load_rules()
+    name = "投機者"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = GrowthTracker()
+    assert tracker.apply((name,), (), rules) == ()
+    assert tracker.observe_tooltip_values({name: 1.4})
+    items = tracker.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "mul_cr": 1.4}]
+    assert fixed_score(specs, rules, items) == 123
+
+    # An exactly consumed 機遇 has an unknown card target. Until that card is
+    # visible, both successful rolls and the informant's growth are uncertain.
+    buy_seal(tracker, name, "機遇")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    assert tracker.apply((name,), (), rules) == ()
+    assert not tracker.observe_play({"reason": "target_reset"}, rules, items)
 
 
 def buy_seal(tracker, informant, seal):
