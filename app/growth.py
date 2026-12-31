@@ -28,6 +28,7 @@ class GrowthSpec:
     play_hand_type: str | None = None
     seal_use: bool = False
     destruction_person: bool = False
+    destruction_any: bool = False
     enhancement_variety: bool = False
     stone_count: bool = False
 
@@ -48,6 +49,7 @@ SPECS = (
                play_hand_type="TWO_PAIR"),
     GrowthSpec("use_item", "火漆收藏家", "mul_cr", 1, 0.1, seal_use=True),
     GrowthSpec("spy", "奸細", "mul_cr", 1, 0.3, destruction_person=True),
+    GrowthSpec("card_destruction", "強盜", "add_cw", 0, 20, destruction_any=True),
     GrowthSpec("mark_variety", "全成就者", "mul_cr", 1, 0.3,
                enhancement_variety=True),
     GrowthSpec("stone_count", "混沌之冠", "add_cw", 0, 25,
@@ -183,6 +185,17 @@ class GrowthTracker:
         self._values = {name: value for name, value in self._values.items()
                         if name in held_names}
 
+    def observe_tooltip_values(self, values) -> bool:
+        """Recover persistent destruction values from a selected held tooltip."""
+        changed = False
+        for name, value in values.items():
+            spec = BY_NAME.get(name)
+            if spec is None or not (spec.destruction_person or spec.destruction_any):
+                continue
+            changed |= self._values.get(name) != value
+            self._values[name] = value
+        return changed
+
     def _observe_reroll(self, previous, reading) -> None:
         spec = BY_NAME["好事之徒"]
         if spec.name not in self._values or previous is None:
@@ -307,6 +320,7 @@ class GrowthTracker:
                   and spec.round_end_plays_eq is None
                   and spec.play_hand_type is None
                   and not spec.seal_use and not spec.destruction_person
+                  and not spec.destruction_any
                   and not spec.enhancement_variety and not spec.stone_count):
                 when = {}
                 if spec.hand_group is not None:
@@ -361,12 +375,15 @@ class GrowthTracker:
                 changed |= self._refresh_stone_crown()
             self._deck_total_loss = False
             persons = sum(card.rank >= 11 for card in destroyed)
-            if not persons:
-                return changed
             for spec in SPECS:
-                if spec.destruction_person and spec.name in self._values:
+                if spec.name not in self._values:
+                    continue
+                if spec.destruction_any:
+                    self._values[spec.name] += spec.amount * len(destroyed)
+                    changed |= bool(destroyed)
+                elif spec.destruction_person:
                     self._values[spec.name] += spec.amount * persons
-                    changed = True
+                    changed |= bool(persons)
             return changed
         if reason == "target_reset":
             changed = self._observe_round_end(tracking)
@@ -389,8 +406,15 @@ class GrowthTracker:
             self._values.clear()
             return changed
         played = [Card(*card) for card in played_raw]
-        # 獻禮 can randomly destroy its marked card when played.
+        # 獻禮 can randomly destroy its marked card when played. The visual
+        # transition does not expose IsBroken, so destruction growth must recover
+        # from a later selected tooltip rather than assuming no card broke.
         changed = self._enhancement_unknown() if "獻禮" in self._active_marks else False
+        if "獻禮" in self._active_marks:
+            for spec in SPECS:
+                if ((spec.destruction_person or spec.destruction_any)
+                        and self._values.pop(spec.name, None) is not None):
+                    changed = True
         if any(item.get("name") == MAGIC_NAME for item in informants):
             outcomes = []
             for possible in _possible_rules(rules):
@@ -417,6 +441,7 @@ class GrowthTracker:
             spec = BY_ID.get(item.get("id"))
             if (spec is None or spec.name not in self._values or spec.shop_reroll
                     or spec.seal_use or spec.destruction_person
+                    or spec.destruction_any
                     or spec.enhancement_variety or spec.stone_count
                     or spec.round_end_discards_min is not None
                     or spec.round_end_plays_eq is not None):

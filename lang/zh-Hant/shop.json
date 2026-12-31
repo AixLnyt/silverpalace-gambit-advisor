@@ -50,6 +50,9 @@
     "獨角之冠": [
       "shop/held_magic.png",
       "shop/held_magic_idle.png"
+    ],
+    "強盜": [
+      "shop/held_robber.png"
     ]
   }
 }

@@ -28,6 +28,13 @@ COUNT_Y_OPTIONS = ((215, 250), (125, 160))
 HELD_W = HELD_X_OFFSET[1] - HELD_X_OFFSET[0]
 HELD_H = HELD_Y[1] - HELD_Y[0]
 HELD_ICON_BOX = (35, 4, 83, 53)  # ignore the shared ticket frame and selection tint
+# 奸細 and 強盜 share effectively identical ticket art. Their selected tooltip
+# title is the only reliable visual discriminator.
+AMBIGUOUS_HELD_NAMES = frozenset({"奸細", "強盜"})
+HELD_TOOLTIP_X_OFFSETS = (-550, -270)
+HELD_TOOLTIP_Y_OFFSETS = (20, 65)
+HELD_CURRENT_X_OFFSETS = (-530, -340)
+HELD_CURRENT_Y_OFFSETS = (140, 175)
 
 
 def title_roi(canvas: np.ndarray, slot: int) -> tuple[int, int, int, int]:
@@ -126,7 +133,10 @@ class ShopLibrary:
             scores.sort(reverse=True)
             best = scores[0][0]
             second = scores[1][0] if len(scores) > 1 else 0.0
-            if best >= 0.90 and best - second >= 0.08:
+            shared_pair = (scores[0][1] in AMBIGUOUS_HELD_NAMES
+                           and len(scores) > 1
+                           and scores[1][1] in AMBIGUOUS_HELD_NAMES)
+            if best >= 0.90 and (best - second >= 0.08 or shared_pair):
                 return scores[0][1]
         return None
 
@@ -160,6 +170,39 @@ class ShopLibrary:
                 icon = image[iy0:iy1, ix0:ix1]
                 lib.held.setdefault(name, []).append(icon.astype(np.float32) / 255.0)
         return lib
+
+
+def _held_informant_names(canvas: np.ndarray, titles: ShopLibrary, used: int,
+                          ocr=None, growth_values=None) -> tuple[str, ...]:
+    names = []
+    cx = canvas.shape[1] // 2
+    for slot in range(min(used, 5)):
+        name = titles.classify_held(canvas, slot)
+        if name in AMBIGUOUS_HELD_NAMES:
+            confirmed = None
+            if ocr is not None:
+                for base_y, _ in HELD_Y_OPTIONS:
+                    dy0, dy1 = HELD_TOOLTIP_Y_OFFSETS
+                    dx0, dx1 = HELD_TOOLTIP_X_OFFSETS
+                    y0 = base_y + slot * HELD_Y_PITCH + dy0
+                    y1 = base_y + slot * HELD_Y_PITCH + dy1
+                    title = ocr.read(canvas[y0:y1, cx + dx0:cx + dx1])
+                    if title in AMBIGUOUS_HELD_NAMES:
+                        confirmed = title
+                        if growth_values is not None:
+                            dy0, dy1 = HELD_CURRENT_Y_OFFSETS
+                            dx0, dx1 = HELD_CURRENT_X_OFFSETS
+                            y0 = base_y + slot * HELD_Y_PITCH + dy0
+                            y1 = base_y + slot * HELD_Y_PITCH + dy1
+                            value = ocr.read_current(
+                                canvas[y0:y1, cx + dx0:cx + dx1], title)
+                            if value is not None:
+                                growth_values[title] = value
+                        break
+            name = confirmed
+        if name is not None:
+            names.append(name)
+    return tuple(names)
 
 
 def _bright_ink(region: np.ndarray) -> Optional[np.ndarray]:
@@ -198,7 +241,7 @@ def _read_digits(region: np.ndarray, lib: HUDDigitLibrary, *, x_min=0,
 
 
 def read_informant_inventory(canvas: np.ndarray, titles: ShopLibrary,
-                             digits: HUDDigitLibrary):
+                             digits: HUDDigitLibrary, *, ocr=None, growth_values=None):
     """Read the held counter in either desk-side or duel position."""
     if canvas.ndim != 3:
         return None, None, ()
@@ -208,8 +251,7 @@ def read_informant_inventory(canvas: np.ndarray, titles: ShopLibrary,
         used = _read_digits(region, digits, x_min=50, x_max=70)
         slots = _read_digits(region, digits, x_min=76, x_max=98)
         if used is not None and slots is not None:
-            held_names = tuple(name for slot in range(min(used, 5))
-                               if (name := titles.classify_held(canvas, slot)) is not None)
+            held_names = _held_informant_names(canvas, titles, used, ocr, growth_values)
             return used, slots, held_names
     return None, None, ()
 
@@ -237,7 +279,8 @@ class ShopReading:
 
 
 def read_shop(canvas: np.ndarray, titles: ShopLibrary, digits: HUDDigitLibrary,
-              *, min_score=0.82, min_margin=0.08, ocr=None) -> ShopReading:
+              *, min_score=0.82, min_margin=0.08, ocr=None,
+              growth_values=None) -> ShopReading:
     if canvas.ndim != 3 or canvas.shape[0] < 720:
         return ShopReading("no_shop", (), None, None, None, None)
     names = []
@@ -267,8 +310,8 @@ def read_shop(canvas: np.ndarray, titles: ShopLibrary, digits: HUDDigitLibrary,
     slots = _read_digits(count_region, digits, x_min=76, x_max=98)
     reroll_cost = _read_digits(canvas[940:990, cx - 360:cx - 280], digits,
                                min_h=10, max_h=22)
-    held_informants = tuple(name for slot in range(min(used or 0, 5))
-                            if (name := titles.classify_held(canvas, slot)) is not None)
+    held_informants = _held_informant_names(canvas, titles, used or 0, ocr,
+                                            growth_values)
     offers = []
     for slot, name in enumerate(names):
         cost = None

@@ -151,6 +151,20 @@ def test_spy_held_icon_is_recognized_in_duel_and_shop_slots():
         assert library.classify_held(canvas, 2) == "奸細"
 
 
+def test_robber_shared_ticket_icon_requires_tooltip_disambiguation():
+    library = ShopLibrary.load(LANG)
+    digits = HUDDigitLibrary.load(LANG)
+    canvas = load_fixture(ROOT / "tests" / "fixtures" / "vision" / "held_robber.jpg")
+    assert read_informant_inventory(canvas, library, digits) == (1, 5, ())
+    ocr = ShopTitleOCR({"奸細", "強盜"})
+    if not ocr.available:
+        pytest.skip("optional tesseract OCR is not installed")
+    values = {}
+    assert read_informant_inventory(canvas, library, digits, ocr=ocr,
+                                    growth_values=values) == (1, 5, ("強盜",))
+    assert values == {"強盜": 0}
+
+
 def test_mark_variety_held_icon_is_recognized_in_duel_and_shop_slots():
     library = ShopLibrary.load(LANG)
     image = cv2.imread(str(LANG / "shop" / "held_mark_variety.png"), cv2.IMREAD_COLOR)

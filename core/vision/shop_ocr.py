@@ -77,3 +77,39 @@ class ShopTitleOCR:
             self.cache.clear()
         self.cache[key] = result
         return result
+
+    def read_current(self, image: np.ndarray, name: str) -> float | None:
+        """Read the serialized value shown by a selected destruction informant."""
+        if not self.available or image.size == 0 or name not in {"奸細", "強盜"}:
+            return None
+        key = hashlib.blake2b(name.encode("utf-8") + b"\0" + image.tobytes(),
+                              digest_size=16).digest()
+        if key in self.cache:
+            return self.cache[key]
+        value = None
+        ok, encoded = cv2.imencode(".png", image)
+        if ok:
+            try:
+                process = subprocess.run(
+                    [self.executable, "stdin", "stdout", "-l", "chi_tra+eng",
+                     "--psm", "7"], input=encoded.tobytes(), stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, timeout=2, check=False)
+            except (OSError, subprocess.SubprocessError):
+                process = None
+            if process is not None and process.returncode == 0:
+                text = process.stdout.decode("utf-8", errors="replace")
+                cleaned = re.sub(r"\s+", "", text)
+                pattern = r"\+(\d+)" if name == "強盜" else r"[xX×](\d+(?:\.\d+)?)"
+                matches = re.findall(pattern, cleaned)
+                if len(matches) == 1:
+                    value = float(matches[0])
+                    if name == "強盜" and value <= 100000 and value % 20 == 0:
+                        value = int(value)
+                    elif name == "奸細" and 1 <= value <= 1000:
+                        pass
+                    else:
+                        value = None
+        if len(self.cache) >= 128:
+            self.cache.clear()
+        self.cache[key] = value
+        return value

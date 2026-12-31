@@ -101,7 +101,9 @@ def run(args) -> int:
             observation = normalizer.observe(
                 frame, os_client_rect_screen=Rect(*geometry.client))
             canvases.append(observation.canvas)
-            shop = read_shop(observation.canvas, shop_titles, shop_digits, ocr=shop_ocr)
+            tooltip_values = {}
+            shop = read_shop(observation.canvas, shop_titles, shop_digits,
+                             ocr=shop_ocr, growth_values=tooltip_values)
             if shop.is_shop:
                 # Clear card-side temporal readiness while on the shop screen.
                 session.analyze([], None, {"kind": "advisor", "window_title": title})
@@ -111,6 +113,7 @@ def run(args) -> int:
                 held_items = tuple(item_by_name[name] for name in held_names
                                    if name in item_by_name)
                 growth.observe_shop(shop, held_names)
+                growth.observe_tooltip_values(tooltip_values)
                 held_items = growth.apply(held_names, held_items, session.rules)
                 informants_uncertain = (not inventory.complete
                                         or len(held_items) != len(held_names)
@@ -140,11 +143,13 @@ def run(args) -> int:
                 overlay.root.update()
                 continue
             used, _, icon_names = read_informant_inventory(
-                observation.canvas, shop_titles, shop_digits)
+                observation.canvas, shop_titles, shop_digits, ocr=shop_ocr,
+                growth_values=tooltip_values)
             held_names = inventory.observe_duel(used, icon_names)
             held_items = tuple(item_by_name[name] for name in held_names
                                if name in item_by_name)
             growth.observe_held(used, held_names)
+            growth.observe_tooltip_values(tooltip_values)
             growth.observe_seal_counter(read_seal_counter(observation.canvas, seal_digits))
             if "混沌之冠" in held_names:
                 growth.observe_deck_total(deck_ocr.read(observation.canvas))

@@ -159,7 +159,7 @@ def test_missed_play_and_incomplete_sale_invalidate_growth():
 
 @pytest.mark.parametrize("name", [
     "雙射之冠", "節律之冠", "孤行之冠", "籠絡", "好事之徒", "偏愛之冠",
-    "火漆收藏家", "奸細",
+    "火漆收藏家", "奸細", "強盜",
 ])
 def test_persistent_growth_survives_an_ordinary_round_reset(name):
     rules = load_rules()
@@ -268,6 +268,40 @@ def test_spy_grows_by_point_three_per_destroyed_person_only():
     assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 114
 
 
+def test_robber_grows_by_twenty_chuanwen_per_destroyed_card():
+    rules = load_rules()
+    name = "強盜"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = purchased(name)
+    baseline = fixed_score(specs, rules)
+    items = tracker.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "add_cw": 0}]
+    assert fixed_score(specs, rules, items) == baseline
+
+    destroyed = {"reason": "destruction", "destroyed": [[10, 0], [13, 3]]}
+    assert tracker.observe_play(destroyed, rules, ())
+    items = tracker.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "add_cw": 40}]
+    assert fixed_score(specs, rules, items) == baseline + 80
+
+    repeated = {"reason": "destruction", "destroyed": []}
+    assert not tracker.observe_play(repeated, rules, items)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == baseline + 80
+    assert not tracker.observe_play({"reason": "target_reset"}, rules, items)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == baseline + 80
+
+
+def test_robber_recovers_current_chuanwen_from_selected_tooltip():
+    rules = load_rules()
+    name = "強盜"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = GrowthTracker()
+    assert tracker.apply((name,), (), rules) == ()
+    assert tracker.observe_tooltip_values({name: 40})
+    items = tracker.apply((name,), (), rules)
+    assert fixed_score(specs, rules, items) == fixed_score(specs, rules) + 80
+
+
 def buy_seal(tracker, informant, seal):
     before = reading(seal, 1 if informant else 0,
                      (informant,) if informant else ())
@@ -275,6 +309,20 @@ def buy_seal(tracker, informant, seal):
     after = replace(reading(None, 1 if informant else 0,
                             (informant,) if informant else ()), money=95)
     tracker.observe_shop(after, (informant,) if informant else ())
+
+
+@pytest.mark.parametrize("name", ["奸細", "強盜"])
+def test_destruction_growth_fails_closed_on_possible_gift_break(name):
+    rules = load_rules()
+    tracker = purchased(name)
+    buy_seal(tracker, name, "獻禮")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    items = tracker.apply((name,), (), rules)
+    assert items
+    played = {"reason": "play", "played": [[7, 0], [7, 1], [6, 2]]}
+    assert tracker.observe_play(played, rules, items)
+    assert tracker.apply((name,), (), rules) == ()
 
 
 def test_mark_variety_counts_each_exactly_consumed_mark_type_once():
