@@ -151,7 +151,7 @@ def run(args) -> int:
             growth.observe_held(used, held_names)
             growth.observe_tooltip_values(tooltip_values)
             growth.observe_seal_counter(read_seal_counter(observation.canvas, seal_digits))
-            if "混沌之冠" in held_names:
+            if {"混沌之冠", "刺客", "博愛"} & set(held_names):
                 growth.observe_deck_total(deck_ocr.read(observation.canvas))
             held_items = growth.apply(held_names, held_items, session.rules)
             informants_uncertain = (used is not None and
@@ -168,6 +168,12 @@ def run(args) -> int:
             if hand_levels.observe_turn(record["context"]):
                 growth.invalidate(new_game=True)
                 held_items = growth.apply(held_names, held_items, session.rules)
+                record = session.analyze(list(canvases), None, {
+                    "kind": "advisor", "window_title": title,
+                    "informants": list(held_names)}, informants=held_items,
+                    hand_levels=hand_levels.levels,
+                    two_pair_play_count=growth.hand_level_play_count(held_names, "TWO_PAIR"))
+            if hand_levels.observe_panel(record, session.rules, held_items):
                 record = session.analyze(list(canvases), None, {
                     "kind": "advisor", "window_title": title,
                     "informants": list(held_names)}, informants=held_items,

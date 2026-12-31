@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from itertools import combinations
 
+from brain.advisor import _possible_rules
+from brain.score import Card, detect_hand
 from core.vision.shop import ShopReading
 
 LAGER_HANDS = {
@@ -97,6 +99,46 @@ class HandLevelTracker:
                 if hand is not None and offer.cost <= self._previous.money:
                     self._levels[hand] = None
             self._previous = None
+
+    def observe_panel(self, record: dict, rules: dict, informants=()) -> bool:
+        """Recover a lager level from an exact selected-hand base/mult preview."""
+        panel = record.get("panel") or {}
+        raw_cw = panel.get("raw_chuanwen")
+        raw_cr = panel.get("raw_credibility")
+        hand = record.get("hand") or {}
+        if (panel.get("status") != "ok" or not isinstance(raw_cw, int)
+                or not isinstance(raw_cr, int) or hand.get("complete") is not True
+                or hand.get("confirmed") is not True):
+            return False
+        cards = hand.get("cards") or []
+        slots = hand.get("slots") or []
+        if len(cards) != len(slots):
+            return False
+        selected = [Card(*card) for card, slot in zip(cards, slots)
+                    if slot.get("lifted")]
+        if not 0 < len(selected) <= rules["limits"]["max_play_cards"]:
+            return False
+        matches = set()
+        for possible in _possible_rules(rules):
+            try:
+                hand_type, _ = detect_hand(selected, possible, informants)
+            except (TypeError, ValueError):
+                continue
+            spec = possible["hands"][hand_type]
+            cw_delta = raw_cw - spec["base"]
+            cr_delta = raw_cr - spec["mult"]
+            if (spec["lvl_cw"] > 0 and spec["lvl_cr"] > 0
+                    and cw_delta >= 0 and cw_delta % spec["lvl_cw"] == 0
+                    and cr_delta >= 0 and cr_delta % spec["lvl_cr"] == 0):
+                level = cw_delta // spec["lvl_cw"] + 1
+                if level == cr_delta // spec["lvl_cr"] + 1 and level <= 100:
+                    matches.add((hand_type, level))
+        if len(matches) != 1:
+            return False
+        hand_type, level = matches.pop()
+        changed = self._levels.get(hand_type) != level
+        self._levels[hand_type] = level
+        return changed
 
     def observe_turn(self, context: dict) -> bool:
         """Reset all levels only when the HUD clearly identifies a new game."""

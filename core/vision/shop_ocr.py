@@ -80,7 +80,8 @@ class ShopTitleOCR:
 
     def read_current(self, image: np.ndarray, name: str) -> float | None:
         """Read the serialized value shown by a selected persistent informant."""
-        if not self.available or image.size == 0 or name not in {"奸細", "強盜", "投機者"}:
+        if not self.available or image.size == 0 or name not in {
+                "奸細", "強盜", "投機者", "博愛", "吞噬之冠", "蟄伏者"}:
             return None
         key = hashlib.blake2b(name.encode("utf-8") + b"\0" + image.tobytes(),
                               digest_size=16).digest()
@@ -107,6 +108,11 @@ class ShopTitleOCR:
                         value = int(value)
                     elif name in {"奸細", "投機者"} and 1 <= value <= 1000:
                         pass
+                    elif name in {"博愛", "吞噬之冠", "蟄伏者"} and 1 <= value <= 1000:
+                        step = {"博愛": 0.2, "吞噬之冠": 0.1, "蟄伏者": 0.15}[name]
+                        steps = (value - 1) / step
+                        if abs(steps - round(steps)) > 1e-6:
+                            value = None
                     else:
                         value = None
         if len(self.cache) >= 128:

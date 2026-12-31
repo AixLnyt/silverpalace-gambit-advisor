@@ -31,7 +31,9 @@ HELD_ICON_BOX = (35, 4, 83, 53)  # ignore the shared ticket frame and selection 
 # 奸細 and 強盜 share effectively identical ticket art. Their selected tooltip
 # title is the only reliable visual discriminator.
 AMBIGUOUS_HELD_NAMES = frozenset({"奸細", "強盜"})
-TOOLTIP_VALUE_NAMES = frozenset({"奸細", "強盜", "投機者"})
+TOOLTIP_VALUE_NAMES = frozenset({
+    "奸細", "強盜", "投機者", "博愛", "吞噬之冠", "蟄伏者",
+})
 HELD_TOOLTIP_X_OFFSETS = (-550, -270)
 HELD_TOOLTIP_Y_OFFSETS = (20, 65)
 HELD_CURRENT_X_OFFSETS = (-530, -340)

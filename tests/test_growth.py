@@ -323,12 +323,12 @@ def test_gambler_restores_multiplier_and_blocks_when_lucky_card_identity_is_unkn
 
 
 def buy_seal(tracker, informant, seal):
-    before = reading(seal, 1 if informant else 0,
-                     (informant,) if informant else ())
-    tracker.observe_shop(before, (informant,) if informant else ())
-    after = replace(reading(None, 1 if informant else 0,
-                            (informant,) if informant else ()), money=95)
-    tracker.observe_shop(after, (informant,) if informant else ())
+    names = (() if informant is None else
+             (informant,) if isinstance(informant, str) else tuple(informant))
+    before = reading(seal, len(names), names)
+    tracker.observe_shop(before, names)
+    after = replace(reading(None, len(names), names), money=95)
+    tracker.observe_shop(after, names)
 
 
 @pytest.mark.parametrize("name", ["奸細", "強盜"])
@@ -487,6 +487,99 @@ def test_stone_crown_counts_exact_transformation_but_not_unknown_copy():
     unknown_seal.observe_seal_counter(0)
     unknown_seal.observe_deck_total(53)
     assert unknown_seal.apply((name,), (), rules) == ()
+
+
+def test_thin_deck_uses_current_deck_shortage_without_purchase_history():
+    rules = load_rules()
+    name = "刺客"
+    specs = ((7, 0), (7, 1), (6, 2))
+    tracker = GrowthTracker()
+    assert tracker.apply((name,), (), rules) == ()
+    tracker.observe_deck_total(52)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+    tracker.observe_deck_total(51)
+    items = tracker.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "add_cr": 10}]
+    assert fixed_score(specs, rules, items) == 528
+    tracker.observe_deck_total(50)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 968
+    tracker.observe_deck_total(53)
+    assert fixed_score(specs, rules, tracker.apply((name,), (), rules)) == 88
+
+
+def test_hologram_tracks_every_later_deck_addition_and_tooltip_restore():
+    rules = load_rules()
+    name = "博愛"
+    tracker = purchased(name)
+    tracker.observe_deck_total(52)
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1}]
+    tracker.observe_deck_total(53)
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1.2}]
+    tracker.observe_deck_total(55)
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1.6}]
+    tracker.observe_deck_total(50)
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1.6}]
+    tracker.observe_play({"reason": "target_reset", "played": []}, rules, ())
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1.6}]
+
+    restored = GrowthTracker()
+    assert restored.observe_tooltip_values({name: 1.4})
+    assert restored.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1.4}]
+
+
+def test_steel_counts_only_provable_mark_cards_and_recovers_tooltip():
+    rules = load_rules()
+    name = "蟄伏者"
+    tracker = purchased(name)
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1}]
+    buy_seal(tracker, name, "賦權")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    # One marked card is still below the two-card trigger.
+    assert tracker.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1}]
+    buy_seal(tracker, name, "升格")
+    tracker.observe_seal_counter(1)
+    assert tracker.observe_seal_counter(0)
+    # The second seal may overwrite the first card, so the count is not provable.
+    assert tracker.apply((name,), (), rules) == ()
+
+    restored = GrowthTracker()
+    assert restored.observe_tooltip_values({name: 1.3})
+    assert restored.apply((name,), (), rules)[0]["effects"] == [{"when": {}, "mul_cr": 1.3}]
+    buy_seal(restored, name, "賦權")
+    restored.observe_seal_counter(1)
+    assert restored.observe_seal_counter(0)
+    assert restored.apply((name,), (), rules) == ()
+
+
+def test_vampire_blocks_uncertain_same_play_devour_and_restores_tooltip():
+    rules = load_rules()
+    name = "吞噬之冠"
+    restored = GrowthTracker()
+    assert restored.observe_tooltip_values({name: 1.2})
+    items = restored.apply((name,), (), rules)
+    assert items[0]["effects"] == [{"when": {}, "mul_cr": 1.2}]
+
+    tracker = purchased(name)
+    buy_seal(tracker, name, "賦權")
+    tracker.observe_seal_counter(1)
+    tracker.observe_seal_counter(0)
+    # Lua devours marked played cards and grows before its multiplier is scored.
+    assert tracker.apply((name,), (), rules) == ()
+    assert tracker.observe_play({"reason": "play", "played": [[7, 0], [7, 1]]},
+                                rules, ())
+    assert tracker.apply((name,), (), rules) == ()
+
+    # A missed transition may hide a devour. Its effect on 蟄伏者 must survive
+    # even if the vampire itself is no longer held when advice resumes.
+    combo = purchased("蟄伏者")
+    combo.observe_tooltip_values({name: 1})
+    buy_seal(combo, ("蟄伏者", name), "賦權")
+    combo.observe_seal_counter(1)
+    combo.observe_seal_counter(0)
+    assert combo._mark_card_count == 1
+    assert combo.observe_play({"reason": "missed_transition", "played": []}, rules, ())
+    assert combo.apply(("蟄伏者",), (), rules) == ()
 
 
 def test_seal_counter_grows_collector_once_per_consumed_seal():

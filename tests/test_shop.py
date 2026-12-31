@@ -260,6 +260,26 @@ def test_ocr_retries_single_word_mode_after_an_ambiguous_line_read(monkeypatch):
     assert calls == ["7", "8"]
 
 
+@pytest.mark.parametrize(("name", "text", "expected"), [
+    ("博愛", "×1.4", 1.4),
+    ("博愛", "×1.3", None),
+    ("吞噬之冠", "×1.2", 1.2),
+    ("吞噬之冠", "×1.15", None),
+    ("蟄伏者", "×1.3", 1.3),
+    ("蟄伏者", "×1.2", None),
+])
+def test_new_dynamic_informants_read_current_tooltip_multiplier(
+        monkeypatch, name, text, expected):
+    class Completed:
+        returncode = 0
+        stdout = text.encode("utf-8")
+
+    monkeypatch.setattr("core.vision.shop_ocr.subprocess.run",
+                        lambda *args, **kwargs: Completed())
+    ocr = ShopTitleOCR({name}, executable="tesseract")
+    assert ocr.read_current(np.zeros((35, 190, 3), np.uint8), name) == expected
+
+
 def test_live_stone_crown_held_icon_is_recognized():
     import cv2
     from tests import vision_fixtures as V

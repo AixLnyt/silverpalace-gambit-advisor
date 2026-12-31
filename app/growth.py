@@ -32,6 +32,10 @@ class GrowthSpec:
     lucky_trigger: bool = False
     enhancement_variety: bool = False
     stone_count: bool = False
+    deck_shortage: bool = False
+    card_added: bool = False
+    steel_count: bool = False
+    vampire: bool = False
 
 
 SPECS = (
@@ -56,6 +60,14 @@ SPECS = (
                enhancement_variety=True),
     GrowthSpec("stone_count", "混沌之冠", "add_cw", 0, 25,
                stone_count=True),
+    GrowthSpec("thin_deck", "刺客", "add_cr", 0, 10,
+               deck_shortage=True),
+    GrowthSpec("card_added", "博愛", "mul_cr", 1, 0.2,
+               card_added=True),
+    GrowthSpec("steel_count", "蟄伏者", "mul_cr", 1, 0.15,
+               steel_count=True),
+    GrowthSpec("vampire", "吞噬之冠", "mul_cr", 1, 0.1,
+               vampire=True),
 )
 BY_NAME = {spec.name: spec for spec in SPECS}
 BY_ID = {spec.item_id: spec for spec in SPECS}
@@ -73,6 +85,9 @@ COPY_SEAL_NAME = "裂變"
 MAGIC_NAME = "獨角之冠"
 GAMBLER_NAME = "投機者"
 LUCKY_SEAL_NAME = "機遇"
+STEEL_NAME = "蟄伏者"
+VAMPIRE_NAME = "吞噬之冠"
+HOLOGRAM_NAME = "博愛"
 
 
 class GrowthTracker:
@@ -88,6 +103,10 @@ class GrowthTracker:
         self._active_marks: set[str] = set()
         self._pending_seals = Counter()
         self._enhancement_known = True
+        # 蟄伏者 counts every marked card, not merely distinct mark types.
+        # A single first mark is exact; later overwrites require tooltip recovery.
+        self._mark_card_count: int | None = 0
+        self._steel_restored = False
         # 混沌之冠 counts live StoneCards in every zone. Exact 嬗變 uses and
         # observed deck-total increases initialize/update this persistent count;
         # ordinary-card destruction must not be mistaken for stone destruction.
@@ -104,11 +123,13 @@ class GrowthTracker:
 
     def invalidate(self, *, new_game: bool = False) -> None:
         self._values.clear()
+        self._steel_restored = False
         self._previous_seal_counter = None
         if new_game:
             self._active_marks.clear()
             self._pending_seals.clear()
             self._enhancement_known = True
+            self._mark_card_count = 0
             self._cards_enhanced = False
             self._stone_count = 0
             self._deck_total = None
@@ -125,10 +146,26 @@ class GrowthTracker:
     def _mark_multiplier(self) -> float:
         return 1 + BY_NAME[MARK_VARIETY_NAME].amount * len(self._active_marks)
 
+    def _steel_unknown(self) -> bool:
+        self._mark_card_count = None
+        self._steel_restored = False
+        return self._values.pop(STEEL_NAME, None) is not None
+
+    def _refresh_steel(self) -> bool:
+        if self._mark_card_count is None:
+            return self._steel_unknown()
+        spec = BY_NAME[STEEL_NAME]
+        value = spec.initial + (self._mark_card_count // 2) * spec.amount
+        changed = self._values.get(STEEL_NAME) != value
+        self._values[STEEL_NAME] = value
+        self._steel_restored = False
+        return changed
+
     def _enhancement_unknown(self) -> bool:
         self._enhancement_known = False
         self._pending_seals.clear()
         changed = self._values.pop(MARK_VARIETY_NAME, None) is not None
+        changed |= self._steel_unknown()
         return self._values.pop(GAMBLER_NAME, None) is not None or changed
 
     def _refresh_mark_variety(self) -> bool:
@@ -160,6 +197,7 @@ class GrowthTracker:
         if previous is None:
             if self._deck_addition_unknown:
                 self._stone_unknown()
+                self._values.pop(HOLOGRAM_NAME, None)
             elif total >= 52 and self._stone_count is not None:
                 inferred = total - 52
                 if inferred > self._stone_count:
@@ -170,6 +208,8 @@ class GrowthTracker:
             return
         delta = total - previous
         if delta > 0:
+            if HOLOGRAM_NAME in self._values:
+                self._values[HOLOGRAM_NAME] += BY_NAME[HOLOGRAM_NAME].amount * delta
             if self._deck_addition_unknown:
                 self._stone_unknown()
             elif STONE_CROWN_NAME in self._values and self._stone_count is not None:
@@ -185,10 +225,15 @@ class GrowthTracker:
 
     def observe_held(self, used, held_names) -> None:
         if used == 0 or used is None or used != len(held_names):
+            if VAMPIRE_NAME in self._values and self._active_marks:
+                self._steel_unknown()
             self._values.clear()
+            self._steel_restored = False
             return
         self._values = {name: value for name, value in self._values.items()
                         if name in held_names}
+        if STEEL_NAME not in held_names:
+            self._steel_restored = False
 
     def observe_tooltip_values(self, values) -> bool:
         """Recover persistent destruction values from a selected held tooltip."""
@@ -196,10 +241,14 @@ class GrowthTracker:
         for name, value in values.items():
             spec = BY_NAME.get(name)
             if spec is None or not (spec.destruction_person or spec.destruction_any
-                                    or spec.lucky_trigger):
+                                    or spec.lucky_trigger or spec.card_added
+                                    or spec.steel_count or spec.vampire):
                 continue
             changed |= self._values.get(name) != value
             self._values[name] = value
+            if spec.steel_count:
+                self._mark_card_count = None
+                self._steel_restored = True
         return changed
 
     def _observe_reroll(self, previous, reading) -> None:
@@ -271,6 +320,16 @@ class GrowthTracker:
         # Exact only when every held seal was consumed and all were purchased
         # through unambiguous shop transitions. Otherwise the used type is unknown.
         if previous == used and sum(self._pending_seals.values()) == used:
+            mark_uses = sum(count for seal, count in self._pending_seals.items()
+                            if seal in MARK_SEALS)
+            steel_event = bool(mark_uses)
+            if mark_uses:
+                if self._mark_card_count == 0 and used == 1 and mark_uses == 1:
+                    self._mark_card_count = 1
+                else:
+                    # A later seal may overwrite the same card instead of adding
+                    # another marked card, so 蟄伏者 needs a fresh tooltip value.
+                    self._mark_card_count = None
             for seal in self._pending_seals:
                 if seal in MARK_SEALS:
                     self._active_marks.add(seal)
@@ -278,9 +337,14 @@ class GrowthTracker:
                     self._stone_count += self._pending_seals[seal]
                 if seal == COPY_SEAL_NAME:
                     self._deck_addition_unknown = True
+                    if self._active_marks:
+                        self._mark_card_count = None
+                        steel_event = True
             self._pending_seals.clear()
             changed |= self._refresh_mark_variety()
             changed |= self._refresh_stone_crown()
+            if steel_event:
+                changed |= self._refresh_steel()
         else:
             changed |= self._enhancement_unknown()
             changed |= self._stone_unknown()
@@ -312,14 +376,32 @@ class GrowthTracker:
             result.append(deepcopy(self._magic_item))
         for name in names:
             spec = BY_NAME.get(name)
-            if spec is None or name not in self._values:
+            if spec is None:
                 continue
+            if spec.deck_shortage:
+                if self._deck_total is None:
+                    continue
+                value = max(52 - self._deck_total, 0) * spec.amount
+            elif spec.steel_count:
+                if self._mark_card_count is not None:
+                    self._refresh_steel()
+                elif not self._steel_restored:
+                    continue
+                if (VAMPIRE_NAME in names
+                        and (self._active_marks or not self._enhancement_known)):
+                    continue
+                value = self._values[name]
+            else:
+                if name not in self._values:
+                    continue
+                value = self._values[name]
             if spec.stone_count and (self._stone_count is None or not self._values[name]):
                 continue
             if spec.lucky_trigger and (LUCKY_SEAL_NAME in self._active_marks
                                        or not self._enhancement_known):
                 continue
-            value = self._values[name]
+            if spec.vampire and (self._active_marks or not self._enhancement_known):
+                continue
             effects = ([{"when": {}, "resource_only": True}]
                        if spec.play_hand_type is not None
                        else [{"when": {}, spec.field: value}])
@@ -330,7 +412,9 @@ class GrowthTracker:
                   and spec.play_hand_type is None
                   and not spec.seal_use and not spec.destruction_person
                   and not spec.destruction_any and not spec.lucky_trigger
-                  and not spec.enhancement_variety and not spec.stone_count):
+                  and not spec.enhancement_variety and not spec.stone_count
+                  and not spec.deck_shortage and not spec.card_added
+                  and not spec.steel_count and not spec.vampire):
                 when = {}
                 if spec.hand_group is not None:
                     when["hand_in"] = list(rules["hand_groups"][spec.hand_group])
@@ -402,7 +486,10 @@ class GrowthTracker:
             return changed
         if reason not in {"fresh_round", "repeat", "discard", "play"}:
             changed = bool(self._values)
+            if VAMPIRE_NAME in self._values and self._active_marks:
+                self._steel_unknown()
             self._values.clear()
+            self._steel_restored = False
             if (reason not in {"mid_round_start", "no_hand"}
                     and any(item.get("name") == MAGIC_NAME for item in informants)):
                 self._magic_unknown = True
@@ -412,13 +499,21 @@ class GrowthTracker:
             return False
         if not played_raw:
             changed = bool(self._values)
+            if VAMPIRE_NAME in self._values and self._active_marks:
+                self._steel_unknown()
             self._values.clear()
+            self._steel_restored = False
             return changed
         played = [Card(*card) for card in played_raw]
+        changed = False
+        if (VAMPIRE_NAME in self._values
+                and (self._active_marks or not self._enhancement_known)):
+            changed |= self._enhancement_unknown()
+            changed |= self._values.pop(VAMPIRE_NAME, None) is not None
         # 獻禮 can randomly destroy its marked card when played. The visual
         # transition does not expose IsBroken, so destruction growth must recover
         # from a later selected tooltip rather than assuming no card broke.
-        changed = self._enhancement_unknown() if "獻禮" in self._active_marks else False
+        changed |= self._enhancement_unknown() if "獻禮" in self._active_marks else False
         if "獻禮" in self._active_marks:
             for spec in SPECS:
                 if ((spec.destruction_person or spec.destruction_any)
@@ -452,7 +547,8 @@ class GrowthTracker:
                     or spec.seal_use or spec.destruction_person
                     or spec.destruction_any or spec.lucky_trigger
                     or spec.enhancement_variety or spec.stone_count
-                    or spec.round_end_discards_min is not None
+                    or spec.deck_shortage or spec.card_added or spec.steel_count
+                    or spec.vampire or spec.round_end_discards_min is not None
                     or spec.round_end_plays_eq is not None):
                 continue
             outcomes = []
